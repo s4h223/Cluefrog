@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CLUES_PER_ROUND, MAX_DAILY_DISTANCE, ROUND_SECONDS } from '../game/constants';
-import { RIDDLES_BY_ID } from '../game/puzzles/library';
-import { currentRiddle, isFinalRound, isPerfect, lastRecord } from '../game/run';
+import { currentRiddle } from '../game/run';
 import { formatCountdown, msUntilLocalMidnight } from '../game/time';
 import { sfx } from '../audio/sfx';
 import type { Game } from '../hooks/useGame';
@@ -155,40 +154,6 @@ export function RiddlePanel({ game }: { game: Game }) {
   );
 }
 
-// ───────────────────────────── Between rounds ─────────────────────────────
-
-export function SummaryPanel({ game }: { game: Game }) {
-  const { run, actions, animating } = game;
-  const rec = lastRecord(run)!;
-  const riddle = RIDDLES_BY_ID[rec.riddleId];
-  const perfect = isPerfect(rec);
-  const final = isFinalRound(run);
-  const btnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!animating) btnRef.current?.focus({ preventScroll: true });
-  }, [animating]);
-
-  const verdict = rec.correct
-    ? { title: perfect ? `PERFECT! +${rec.distance}M` : `+${rec.distance}M`, tone: perfect ? 'text-gold' : 'text-frog' }
-    : { title: "TIME'S UP · NO LEAP", tone: 'text-danger' };
-
-  return (
-    <div className={`flex h-full flex-col gap-3 md:grid md:grid-cols-[1fr_320px] md:gap-6 ${animating ? 'opacity-0' : 'fade-in'}`}>
-      <section className="scroll-px min-h-0 flex-1 overflow-y-auto pr-1">
-        <div className={`font-pixel text-xs tracking-widest ${verdict.tone}`}>{verdict.title}</div>
-        <h2 className="font-pixel mt-1 text-2xl text-ink sm:text-3xl">{riddle.answer.toUpperCase()}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-ink/90 sm:text-[15px]">{riddle.explanation}</p>
-      </section>
-      <section className="flex shrink-0 flex-col justify-end">
-        <button ref={btnRef} className={`btn ${final ? 'btn-gold' : 'btn-primary'} px-corners w-full text-sm`} onClick={actions.advance}>
-          {final ? 'SEE RESULTS' : 'NEXT RIDDLE'} <Icon name="arrow" size={2} />
-        </button>
-      </section>
-    </div>
-  );
-}
-
 // ───────────────────────────── Before / after ─────────────────────────────
 
 export function ReadyPanel({ game, onHelp }: { game: Game; onHelp: () => void }) {
@@ -200,7 +165,7 @@ export function ReadyPanel({ game, onHelp }: { game: Game; onHelp: () => void })
           {run.mode === 'daily' ? `PUZZLE #${pad3(run.puzzleNumber)}` : 'PRACTICE'}
         </h2>
         <p className="mt-2 text-[15px] leading-relaxed text-ink/90">
-          Six riddles. Solve each one to leap — the fewer clues and wrong guesses, the farther you go.
+          Six riddles. Solve each one to leap. The fewer clues and wrong guesses, the farther you go.
         </p>
       </section>
       <section className="flex flex-col gap-2">

@@ -74,7 +74,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     let daily = loadRun('daily');
     if (!daily || daily.puzzleNumber !== today) {
       if (daily && daily.phase !== 'ready' && !daily.recorded) {
-        // A run from a previous day was left unfinished — close it out so it counts as played.
+        // A run from a previous day was left unfinished: close it out so it counts as played.
         const closed = daily.phase === 'over' ? daily : endRun(reconcile(daily, now).run, now);
         const h = loadHistory();
         if (!h[closed.puzzleNumber]) {
@@ -248,10 +248,16 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
   const advance = useCallback(() => {
     const r = current();
     if (r.phase !== 'summary') return;
-    sfx.click();
     if (isFinalRound(r)) return finish();
     commit(nextRound(r, Date.now()));
   }, [commit, current, finish]);
+
+  // No stop between riddles: once the frog has settled, roll straight on.
+  useEffect(() => {
+    if (run.phase !== 'summary' || animating) return;
+    const t = setTimeout(advance, 350);
+    return () => clearTimeout(t);
+  }, [run.phase, run.round, animating, advance]);
 
   const newPractice = useCallback(() => {
     sfx.click();
@@ -296,7 +302,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
   );
 
   const shownStreak = leapRec ? (leapRec.multiplier - 1) * 2 : run.streak;
-  const potentialNow = leapRec ? leapRec.base * leapRec.multiplier : potential(run);
+  const potentialNow = leapRec ? leapRec.distance : potential(run);
   const wrongNow = run.wrongGuesses.length;
   const nextCost =
     run.cluesRevealed < CLUES_PER_ROUND
@@ -323,7 +329,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     feedback,
     newUnlocks,
     clearUnlocks: () => setNewUnlocks([]),
-    actions: { start, reveal, submit, advance, newPractice, switchMode, updateProfile },
+    actions: { start, reveal, submit, newPractice, switchMode, updateProfile },
   };
 }
 

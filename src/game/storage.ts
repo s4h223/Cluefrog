@@ -20,7 +20,7 @@ function write(key: string, value: unknown) {
   try {
     localStorage.setItem(NS + key, JSON.stringify(value));
   } catch {
-    /* storage full or unavailable — the game still plays, it just won't persist */
+    /* storage full or unavailable: the game still plays, it just won't persist */
   }
 }
 

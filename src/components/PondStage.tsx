@@ -3,6 +3,7 @@ import { PondEngine, type EngineEvent } from '../render/pond';
 import { sfx } from '../audio/sfx';
 import { ROUND_MS, URGENT_SECONDS, formatMult } from '../game/constants';
 import { lastRecord, type RunState } from '../game/run';
+import { RIDDLES_BY_ID } from '../game/puzzles/library';
 import type { Skin } from '../game/skins';
 import { Wordmark } from './Wordmark';
 
@@ -86,7 +87,7 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
         case 'stay':
           setLandedCount(r.records.length);
           sfx.miss();
-          show({ text: "TIME'S UP", sub: 'NO LEAP THIS ROUND', tone: 'danger' });
+          show({ text: "TIME'S UP", sub: rec ? `IT WAS: ${RIDDLES_BY_ID[rec.riddleId].answer.toUpperCase()}` : undefined, tone: 'danger' });
           break;
       }
     };

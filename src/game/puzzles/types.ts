@@ -11,7 +11,7 @@ export type RiddleCategory =
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface Riddle {
-  /** Stable id. Never change an id once it has shipped — saved runs reference it. */
+  /** Stable id. Never change an id once it has shipped: saved runs reference it. */
   id: string;
   tier: Tier;
   category: RiddleCategory;

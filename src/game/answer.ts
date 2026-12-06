@@ -102,7 +102,7 @@ export function checkAnswer(riddle: Riddle, guess: string): MatchKind {
   for (const f of forms) {
     const allow = typoAllowance(f.length);
     if (allow === 0) continue;
-    // Typos are forgiven only when the first letter matches — "watch" is not "match".
+    // Typos are forgiven only when the first letter matches: "watch" is not "match".
     if (g[0] !== f[0]) continue;
     if (editDistance(g, f) <= allow || editDistance(gs, f) <= allow) return 'fuzzy';
   }

@@ -121,7 +121,7 @@ export const RIDDLES: Riddle[] = [
       'When the sky falls, I open up. When the wind argues, I turn myself inside out.',
       "In insurance and in language, I'm the one that covers everything beneath me.",
       'A certain nanny used me as an aircraft.',
-      'Rihanna invited someone to stand under hers — ella, ella, eh.',
+      'Rihanna invited someone to stand under hers: ella, ella, eh.',
       'You carry me to keep the rain off your head.',
     ],
     accept: ['brolly', 'umbrellas'],
@@ -167,7 +167,7 @@ export const RIDDLES: Riddle[] = [
     category: 'nature',
     answer: 'Echo',
     clues: [
-      'I only speak when spoken to, and I always get the last word — sometimes several times.',
+      'I only speak when spoken to, and I always get the last word, sometimes several times.',
       'In the radio alphabet I stand between Delta and Foxtrot.',
       'Bats find their dinner by listening for me.',
       'A Greek nymph cursed to repeat others, she pined for Narcissus.',
@@ -199,9 +199,9 @@ export const RIDDLES: Riddle[] = [
     category: 'wordplay',
     answer: 'Pencil',
     clues: [
-      'I have a lead role but no lines — until you give me some.',
+      'I have a lead role but no lines until you give me some.',
       'In a busy diary, I\'m how you tentatively book someone in.',
-      'Despite the name of my core, I contain no lead at all — just graphite and clay.',
+      'Despite the name of my core, I contain no lead at all, just graphite and clay.',
       'I often wear a pink eraser like a hat and need sharpening.',
       'A wooden writing tool you use to draw and sketch.',
     ],
@@ -233,7 +233,7 @@ export const RIDDLES: Riddle[] = [
     answer: 'Clock',
     clues: [
       'I run all day without getting anywhere, and even when I\'m broken I\'m right twice a day.',
-      'You do me "in" when your shift starts — or "clock" someone when you notice them.',
+      'You do me "in" when your shift starts, or "clock" someone when you notice them.',
       'Twice a year, half the world argues with me for an hour.',
       'Hickory dickory dock, a mouse ran up me.',
       'It has a face and hands and tells you the time.',
@@ -331,7 +331,7 @@ export const RIDDLES: Riddle[] = [
     category: 'everyday',
     answer: 'Onion',
     clues: [
-      "Peel back my skins and you'll find no secret core — only more of me, and somehow you'll end up in tears.",
+      "Peel back my skins and you'll find no secret core, only more of me, and somehow you'll end up in tears.",
       'In tech, I\'m a way of hiding internet traffic inside layer after layer.',
       'Ancient Egyptians saw eternity in my rings and buried me with pharaohs.',
       'Shrek says ogres are like me, because we both have layers.',
@@ -367,7 +367,7 @@ export const RIDDLES: Riddle[] = [
     clues: [
       "I'm a full circle that the ground keeps cutting in half, and you can never reach my end.",
       "Read my colours in order and you'll meet Roy G. Biv.",
-      'No two people ever see the same one of me — each pair of eyes gets its own.',
+      'No two people ever see the same one of me. Each pair of eyes gets its own.',
       'Leprechauns supposedly hide their gold at my end.',
       'An arc of colours in the sky after the rain.',
     ],
@@ -385,7 +385,7 @@ export const RIDDLES: Riddle[] = [
       'Teachers have dozens of me; every face has two.',
       'I shrink in bright light and grow wide in the dark.',
       'The black circle in the middle of your eye.',
-      'A student at school — or the dark centre of your eye.',
+      'A student at school, or the dark centre of your eye.',
     ],
     accept: ['pupils'],
     explanation:
@@ -399,7 +399,7 @@ export const RIDDLES: Riddle[] = [
     category: 'technology',
     answer: 'Password',
     clues: [
-      "Everyone's told to keep me secret, change me often and never write me down — and most people do all three wrong.",
+      "Everyone's told to keep me secret, change me often and never write me down. Most people do all three wrong.",
       'Whisper me at a speakeasy door and it swings open.',
       "Hackers are delighted when I'm '123456'.",
       "I'm shown as ••••••• while you type me.",
@@ -419,7 +419,7 @@ export const RIDDLES: Riddle[] = [
       'A monster craves the baked version of me; advertisers crave the digital one.',
       "European privacy laws made websites ask permission before storing me.",
       "Websites ask you to 'Accept all' of me.",
-      'A small file a website saves in your browser — or a chocolate-chip biscuit.',
+      'A small file a website saves in your browser, or a chocolate-chip biscuit.',
     ],
     accept: ['cookies', 'browser cookie', 'http cookie', 'biscuit', 'tracking cookie'],
     reject: ['rookie', 'cooking'],
@@ -433,7 +433,7 @@ export const RIDDLES: Riddle[] = [
     answer: 'Hole',
     clues: [
       "I'm made of nothing, yet I can still be measured, filled, dug and fallen into.",
-      'Golfers try to get the ball into me — ideally in one.',
+      'Golfers try to get the ball into me, ideally in one.',
       'Take something away from me and I get bigger.',
       'Alice followed a white rabbit down one of me into Wonderland.',
       'An empty gap you dig in the ground with a shovel.',
@@ -448,7 +448,7 @@ export const RIDDLES: Riddle[] = [
     category: 'wordplay',
     answer: 'Piano',
     clues: [
-      "I'm a percussion instrument pretending to be a string instrument — or the other way around.",
+      "I'm a percussion instrument pretending to be a string instrument, or the other way around.",
       'On Italian sheet music, my name is an instruction to play softly.',
       'I have 88 teeth but never eat: 52 white, 36 black.',
       'Beethoven, Chopin and Elton John all made their names on me.',
@@ -515,7 +515,7 @@ export const RIDDLES: Riddle[] = [
     clues: [
       "I'm proof you were here, left behind by the lowest part of you.",
       'Your carbon version of me measures your impact on the planet.',
-      "The first ones on the Moon are still there — there's no wind to erase them.",
+      "The first ones on the Moon are still there. There's no wind to erase them.",
       'Detectives make plaster casts of me found in the mud.',
       'The mark your foot leaves in sand or snow.',
     ],
@@ -567,7 +567,7 @@ export const RIDDLES: Riddle[] = [
       'Everyone makes plans for me, yet no one has ever spent a single moment in me.',
       'Procrastinators hand me all their work, and none of it ever gets done.',
       'Yesterday, today went by my name.',
-      "Annie promised the sun would come out on me — I'm only a day away.",
+      "Annie promised the sun would come out on me. I'm only a day away.",
       'The day after today.',
     ],
     accept: ['the next day', 'next day', 'the day after today', 'the future', 'future', 'tmrw', 'tomorow'],
@@ -646,7 +646,7 @@ export const RIDDLES: Riddle[] = [
     category: 'wordplay',
     answer: 'Seven',
     clues: [
-      "Lose my first letter and I become even — although I'm odd.",
+      "Lose my first letter and I become even, although I'm odd.",
       'Dwarfs, deadly sins, wonders and seas all number me.',
       "Ask people to pick a 'random' number from one to ten and I win.",
       'A week is made of me.',
@@ -684,7 +684,7 @@ export const RIDDLES: Riddle[] = [
     clues: [
       "I'm a rounding error the calendar corrects by borrowing a day from nowhere.",
       'My name says I jump, and in a way I do: my dates skip a weekday ahead.',
-      'Most century years skip me — unless the century divides evenly by 400.',
+      'Most century years skip me, unless the century divides evenly by 400.',
       'I give February a 29th day.',
       'A year with 366 days, arriving every four years.',
     ],
@@ -811,7 +811,7 @@ export const RIDDLES: Riddle[] = [
     answer: 'Yawn',
     clues: [
       "I'm contagious without being a germ, and just reading about me might spread me to you.",
-      "A dull speech earns me from the audience — and becomes me, if it's dull enough.",
+      "A dull speech earns me from the audience, and becomes me, if it's dull enough.",
       'Dogs can catch me from their owners.',
       'Your mouth opens wide and you breathe in deeply when you are tired.',
       'What your mouth does when you are sleepy.',
@@ -831,7 +831,7 @@ export const RIDDLES: Riddle[] = [
       "I'm what is inside an empty box, what zero counts, and what a perfect alibi says you did.",
       'Shakespeare made much ado about me.',
       'The poor have me, the rich need me, and if you eat me you will die.',
-      "Ask someone what's wrong and they'll often say me — even when something is.",
+      "Ask someone what's wrong and they'll often say me, even when something is.",
       'Not anything at all.',
     ],
     accept: ['nothingness', 'nada', 'nil', 'zilch', 'naught', 'nought', 'none'],
@@ -908,7 +908,7 @@ export const RIDDLES: Riddle[] = [
     category: 'wordplay',
     answer: 'Palindrome',
     clues: [
-      "I don't care which way you're going — I'll say exactly the same thing.",
+      "I don't care which way you're going. I'll say exactly the same thing.",
       "'A man, a plan, a canal: Panama' is a famous one of me.",
       'Your digital clock shows one of me at 12:21.',
       "'Racecar', 'level', 'kayak' and 'noon' are all examples of me.",
@@ -992,7 +992,7 @@ export const RIDDLES: Riddle[] = [
       'Astronauts head out into me, but people also ask for some of me when they need to be alone.',
       'I am almost entirely empty, yet I keep expanding.',
       'NASA explores me; stars and planets fill me.',
-      'Outer ___ — the universe beyond the sky. Also the long bar on your keyboard.',
+      'Outer ___: the universe beyond the sky. Also the long bar on your keyboard.',
     ],
     accept: ['outer space', 'spacebar', 'space bar', 'the universe', 'universe', 'the void'],
     explanation:
@@ -1025,7 +1025,7 @@ export const RIDDLES: Riddle[] = [
       'Bands and brands fight hard to make one of me.',
       'I belong to you, yet other people use me more than you do.',
       'Forms ask for me on the very first line.',
-      'What people call you — like Sam or Alex.',
+      'What people call you, like Sam or Alex.',
     ],
     accept: ['name', 'my name', 'your name', 'first name', 'names', 'full name'],
     explanation:

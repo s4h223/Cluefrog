@@ -22,7 +22,7 @@ export function todayPuzzleNumber(now = new Date()): number {
   return puzzleNumberForDateKey(dateKeyFromLocal(now));
 }
 
-/** Small, stable PRNG (mulberry32) — identical output on every device. */
+/** Small, stable PRNG (mulberry32): identical output on every device. */
 export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {

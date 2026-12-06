@@ -6,7 +6,7 @@ import { useGame } from './hooks/useGame';
 import type { PondEngine } from './render/pond';
 import { Header, Toasts } from './components/Chrome';
 import { HelpModal, SettingsModal, StatsModal } from './components/Modals';
-import { OverPanel, ReadyPanel, RiddlePanel, SummaryPanel } from './components/Panels';
+import { OverPanel, ReadyPanel, RiddlePanel } from './components/Panels';
 import { PondStage } from './components/PondStage';
 import { ResultsScreen } from './components/Results';
 
@@ -115,9 +115,7 @@ export default function App() {
         <div className="shrink-0 bg-panel">
           <div className="mx-auto h-[min(430px,56dvh)] max-w-5xl px-3 py-3 md:h-[268px] md:px-5 md:py-4">
             {run.phase === 'ready' && <ReadyPanel game={game} onHelp={() => setModal('help')} />}
-            {run.phase === 'playing' && <RiddlePanel game={game} />}
-            {run.phase === 'leaping' && <RiddlePanel game={game} />}
-            {run.phase === 'summary' && <SummaryPanel game={game} />}
+            {(run.phase === 'playing' || run.phase === 'leaping' || run.phase === 'summary') && <RiddlePanel game={game} />}
             {run.phase === 'over' && <OverPanel game={game} onResults={() => setModal('results')} />}
           </div>
         </div>

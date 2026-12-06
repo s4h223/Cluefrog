@@ -1,4 +1,4 @@
-/** Core competitive rules. Changing these changes the game — keep them in one place. */
+/** Core competitive rules. Changing these changes the game: keep them in one place. */
 export const ROUNDS_PER_DAY = 6;
 export const CLUES_PER_ROUND = 5;
 export const ROUND_SECONDS = 60;

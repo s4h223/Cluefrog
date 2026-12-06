@@ -27,7 +27,7 @@ No account, sign-in or server. Everything (today's run, stats, streaks, unlocks)
 | Area | Where |
 | --- | --- |
 | Rules (distances, wrong-guess penalty, multiplier, 135m cap) | `src/game/constants.ts` |
-| Run state machine (start → guess → leap → summary → over), refresh-safe timers | `src/game/run.ts` |
+| Run state machine (start → guess → leap → next riddle → over), refresh-safe timers | `src/game/run.ts` |
 | Answer normalisation, synonyms and typo tolerance | `src/game/answer.ts` |
 | Riddle library | `src/game/puzzles/library.ts` |
 | Deterministic daily selection and hand-curated days | `src/game/puzzles/daily.ts` |

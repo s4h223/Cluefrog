@@ -19,7 +19,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
   const rules = [
     ['6 RIDDLES', 'Same six for everyone, every day. Each correct answer is a leap across the pond.'],
     ['FEWER CLUES = FARTHER', 'Solve on clue 1 for 10m. Each new clue shortens the leap.'],
-    ['WRONG GUESSES', 'Keep guessing until you get it — each miss costs 2m off that leap.'],
+    ['WRONG GUESSES', 'Keep guessing until you get it. Each miss takes 2m off that leap.'],
     ['60 SECONDS', "Run out of time and you don't leap for that riddle. Then it's on to the next."],
     ['MOMENTUM', 'Correct answers in a row multiply your leap: 1x, 1.5x, 2x… up to 3.5x.'],
   ];
@@ -133,7 +133,7 @@ export function StatsModal({ game, onClose, initial = 'stats' }: { game: Game; o
               {stats.weekDays.map((d, i) => (
                 <div key={d.dateKey} className="px-corners bg-night py-1.5 text-center shadow-[inset_0_0_0_2px_#1E2C38]">
                   <div className="font-pixel text-[8px] text-muted">{['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][i]}</div>
-                  <div className={`font-pixel text-xs ${d.distance == null ? 'text-dim' : 'text-ink'}`}>{d.distance == null ? '—' : d.distance}</div>
+                  <div className={`font-pixel text-xs ${d.distance == null ? 'text-dim' : 'text-ink'}`}>{d.distance == null ? '-' : d.distance}</div>
                 </div>
               ))}
             </div>

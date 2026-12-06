@@ -48,7 +48,7 @@ export function drawJourneyMap(ctx: CanvasRenderingContext2D, L: JourneyLayout, 
     ellipse(ctx, px(m), laneY + 1, 5, 2, PAL.padDark);
     ellipse(ctx, px(m), laneY, 5, 2, PAL.pad);
   });
-  // arcs (missed riddles have none — the frog stayed put)
+  // arcs (missed riddles have none: the frog stayed put)
   records.forEach((r) => {
     if (!r.correct) return;
     const x0 = px(r.fromM);

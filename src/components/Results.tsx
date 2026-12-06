@@ -163,7 +163,7 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
               style={{ background: TILE_STYLE[t].bg, color: TILE_STYLE[t].fg, animationDelay: `${i * 90}ms` }}
               title={`Riddle ${i + 1}: ${TILE_STYLE[t].label}`}
             >
-              <span className="font-pixel text-xs">{t === 'missed' ? '—' : run.records[i]?.distance + 'M'}</span>
+              <span className="font-pixel text-xs">{t === 'missed' ? '0M' : run.records[i]?.distance + 'M'}</span>
             </div>
           ))}
         </div>

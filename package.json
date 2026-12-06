@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Cluefrog — a daily pixel-art riddle game. Think smart. Leap far. Don't fall.",
+  "description": "Cluefrog, a daily pixel-art riddle game. Think smart. Leap far. Don't fall.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

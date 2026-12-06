@@ -1,5 +1,5 @@
 /**
- * Tiny chiptune synth on WebAudio — square/triangle voices and a noise channel.
+ * Tiny chiptune synth on WebAudio: square/triangle voices and a noise channel.
  * No audio files; everything is generated so it stays crisp and tiny.
  */
 type Wave = OscillatorType;
