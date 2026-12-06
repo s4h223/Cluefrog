@@ -1,4 +1,5 @@
 import type { Riddle } from './types';
+import { MONTH_ONE } from './month1';
 
 /**
  * The Cluefrog riddle library.
@@ -11,7 +12,7 @@ import type { Riddle } from './types';
  * The daily rotation (see daily.ts) draws one riddle per tier, so adding to any
  * tier lengthens the cycle without touching any other code.
  */
-export const RIDDLES: Riddle[] = [
+const ORIGINALS: Riddle[] = [
   // ───────────────────────── Launch set (Puzzle #001) ─────────────────────────
   {
     id: 'screenshot',
@@ -233,7 +234,7 @@ export const RIDDLES: Riddle[] = [
     answer: 'Clock',
     clues: [
       'I run all day without getting anywhere, and even when I\'m broken I\'m right twice a day.',
-      'You do me "in" when your shift starts, or "clock" someone when you notice them.',
+      'Workers punch in on me, and slang uses my name for noticing someone.',
       'Twice a year, half the world argues with me for an hour.',
       'Hickory dickory dock, a mouse ran up me.',
       'It has a face and hands and tells you the time.',
@@ -1032,6 +1033,9 @@ export const RIDDLES: Riddle[] = [
       "Your name was chosen before you could speak, and other people say it far more than you do. Artists and companies try to 'make a name' for themselves, and it's the first box on almost every form.",
   },
 ];
+
+/** Everything playable: the original library plus the scheduled month (month1.ts). */
+export const RIDDLES: Riddle[] = [...ORIGINALS, ...MONTH_ONE];
 
 export const RIDDLES_BY_ID: Record<string, Riddle> = Object.fromEntries(
   RIDDLES.map((r) => [r.id, r]),

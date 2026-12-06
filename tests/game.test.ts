@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_DAILY_DISTANCE, leapBase, potentialDistance } from '../src/game/constants';
-import { checkAnswer, normalize } from '../src/game/answer';
+import { checkAnswer, compact, normalize } from '../src/game/answer';
 import { RIDDLES, RIDDLES_BY_ID } from '../src/game/puzzles/library';
 import { riddleIdsForPuzzle, puzzleNumberForDateKey, practiceRiddleIds } from '../src/game/puzzles/daily';
 import { createRun, finishLeap, nextRound, reconcile, revealClue, runTiles, startRun, submitAnswer, type RunState } from '../src/game/run';
@@ -33,6 +33,21 @@ describe('library', () => {
       expect(checkAnswer(r, r.answer)).toBe('exact');
       for (const a of r.accept ?? []) expect(checkAnswer(r, a), `${r.id}:${a}`).not.toBe('none');
       for (const a of r.reject ?? []) expect(checkAnswer(r, a), `${r.id}:${a}`).toBe('none');
+    }
+  });
+  it('no two riddles share an answer', () => {
+    const seen = new Map<string, string>();
+    for (const r of RIDDLES) {
+      const k = compact(r.answer);
+      expect(seen.get(k), `${r.id} duplicates ${seen.get(k)}`).toBeUndefined();
+      seen.set(k, r.id);
+    }
+  });
+  it('no clue gives the answer away word for word', () => {
+    for (const r of RIDDLES) {
+      const ans = normalize(r.answer);
+      const re = new RegExp(`\\b${ans.replace(/ /g, '\\s+')}s?\\b`);
+      r.clues.forEach((c, i) => expect(re.test(normalize(c)), `${r.id} clue ${i + 1}: ${c}`).toBe(false));
     }
   });
   it('has at least six riddles in every tier', () => {
@@ -76,6 +91,18 @@ describe('daily', () => {
       expect(a).toEqual(riddleIdsForPuzzle(n));
       expect(a.map((id) => RIDDLES_BY_ID[id].tier)).toEqual([1, 2, 3, 4, 5, 6]);
     }
+  });
+  it('days #001 to #031 are hand-scheduled with no repeats', () => {
+    const used = new Set<string>();
+    for (let n = 1; n <= 31; n++) {
+      const ids = riddleIdsForPuzzle(n);
+      expect(ids.map((id) => RIDDLES_BY_ID[id].tier)).toEqual([1, 2, 3, 4, 5, 6]);
+      for (const id of ids) {
+        expect(used.has(id), `#${n} repeats ${id}`).toBe(false);
+        used.add(id);
+      }
+    }
+    expect(used.size).toBe(186);
   });
   it('practice never serves today\'s riddles', () => {
     const today = riddleIdsForPuzzle(1);

@@ -29,7 +29,7 @@ No account, sign-in or server. Everything (today's run, stats, streaks, unlocks)
 | Rules (distances, wrong-guess penalty, multiplier, 135m cap) | `src/game/constants.ts` |
 | Run state machine (start → guess → leap → next riddle → over), refresh-safe timers | `src/game/run.ts` |
 | Answer normalisation, synonyms and typo tolerance | `src/game/answer.ts` |
-| Riddle library | `src/game/puzzles/library.ts` |
+| Riddle library | `src/game/puzzles/library.ts`, `src/game/puzzles/month1.ts` |
 | Deterministic daily selection and hand-curated days | `src/game/puzzles/daily.ts` |
 | localStorage persistence, stats, streaks and achievements | `src/game/storage.ts` |
 | Pond renderer (canvas, low-res, nearest-neighbour scaled) | `src/render/pond.ts` |
@@ -43,8 +43,9 @@ Stack: React 19, TypeScript, Tailwind CSS 4 and Vite. The pond is drawn on a sma
 
 - Puzzle **#001 is 6 December 2026**. The number advances at local midnight, the way Wordle does.
 - `DAILY_OVERRIDES` in `daily.ts` pins specific riddles to a specific day. Puzzle #001 uses the launch set: Screenshot, Autocorrect, QR Code, Read Receipt, CAPTCHA, Digital Footprint.
-- Every other day takes one riddle from each difficulty tier (1–6). Each tier has its own fixed shuffle, so every device gets the same riddles.
-- **To add riddles**, append to `RIDDLES` in `library.ts`. Give each one a new id, a tier, five clues, an explanation, and optionally `accept` (synonyms) and `reject` (near-miss words the typo matcher must refuse). The tests check every riddle's accept and reject lists.
+- Puzzles **#002 to #031** are hand-scheduled from `src/game/puzzles/month1.ts`: 180 riddles, 30 per tier, one tier-1 to tier-6 set per day.
+- After that, each day takes one riddle per tier from the remaining library. Each tier has its own fixed shuffle, so every device gets the same riddles.
+- **To add riddles**, append to `RIDDLES` in `library.ts`. Give each one a new id, a tier, five clues (most cryptic first), and optionally `accept` (synonyms) and `reject` (near-miss words the typo matcher must refuse). The tests check every riddle's accept and reject lists, that no two riddles share an answer, and that no clue contains its own answer.
 
 ### Answer matching
 

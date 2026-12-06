@@ -1,5 +1,6 @@
 import { RIDDLES, RIDDLES_BY_ID } from './library';
 import type { Riddle, Tier } from './types';
+import { MONTH_ONE_SCHEDULE } from './month1';
 import { ROUNDS_PER_DAY } from '../constants';
 import { dateKeyFromLocal, daysBetweenKeys } from '../time';
 
@@ -8,10 +9,12 @@ export const EPOCH_DATE_KEY = '2026-12-06';
 
 /**
  * Hand-curated days. Keyed by puzzle number; each entry lists six riddle ids
- * in play order. Anything not listed here falls back to the tier rotation.
+ * in play order. #001 is the launch set and #002 to #031 come from month1.ts.
+ * Anything not listed here falls back to the tier rotation of the remaining riddles.
  */
 export const DAILY_OVERRIDES: Record<number, string[]> = {
   1: ['screenshot', 'autocorrect', 'qr-code', 'read-receipt', 'captcha', 'digital-footprint'],
+  ...MONTH_ONE_SCHEDULE,
 };
 
 export function puzzleNumberForDateKey(key: string): number {

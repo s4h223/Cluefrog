@@ -26,6 +26,6 @@ export interface Riddle {
   accept?: string[];
   /** Near-misses that must NOT be accepted by fuzzy matching. */
   reject?: string[];
-  /** Shown after the round: how the clues point at the answer. */
-  explanation: string;
+  /** Optional note on how the clues point at the answer. */
+  explanation?: string;
 }
