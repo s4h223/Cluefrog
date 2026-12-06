@@ -2,6 +2,8 @@
 
 **Think smart. Leap far. Don't fall.**
 
+![Cluefrog gameplay](docs/preview.png)
+
 Cluefrog is a daily pixel-art riddle game. Everyone gets the same six riddles each day. Each riddle is one leap across a night-time pond, and the goal is to travel as far as possible.
 
 - **Clues cost distance.** Every riddle has 60 seconds and five clues, from cryptic to obvious. Answering on clue 1 is worth 10m, then 8, 6, 4 and 2.
