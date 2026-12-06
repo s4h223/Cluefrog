@@ -4,7 +4,6 @@ export const CLUES_PER_ROUND = 5;
 export const ROUND_SECONDS = 60;
 export const ROUND_MS = ROUND_SECONDS * 1000;
 export const URGENT_SECONDS = 10;
-export const REVIVES_PER_DAY = 1;
 
 /** Base jump distance (meters) indexed by clues used − 1. */
 export const BASE_DISTANCE = [10, 8, 6, 4, 2] as const;
@@ -21,8 +20,18 @@ export function baseDistance(cluesUsed: number): number {
   return BASE_DISTANCE[i];
 }
 
-export function potentialDistance(cluesUsed: number, streak: number): number {
-  return baseDistance(cluesUsed) * multiplierForStreak(streak);
+/** Each wrong guess shrinks the leap by this many meters (before momentum). */
+export const WRONG_GUESS_PENALTY = 2;
+/** A correct answer always earns at least this base distance. */
+export const MIN_LEAP = 2;
+
+/** Base leap after clues used and wrong guesses so far. */
+export function leapBase(cluesUsed: number, wrongGuesses = 0): number {
+  return Math.max(MIN_LEAP, baseDistance(cluesUsed) - WRONG_GUESS_PENALTY * wrongGuesses);
+}
+
+export function potentialDistance(cluesUsed: number, streak: number, wrongGuesses = 0): number {
+  return leapBase(cluesUsed, wrongGuesses) * multiplierForStreak(streak);
 }
 
 /** 10m × (1 + 1.5 + 2 + 2.5 + 3 + 3.5) = 135m */
@@ -36,5 +45,3 @@ export function formatMult(m: number): string {
 
 /** Delay between "next riddle" and the clock starting, so the clue can land first. */
 export const ROUND_INTRO_MS = 700;
-/** Revive animation length — the next round's clock starts after the frog is back on its pad. */
-export const REVIVE_ANIM_MS = 2200;

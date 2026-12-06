@@ -18,7 +18,6 @@ export interface ScorecardData {
   solved: number;
   timeMs: number;
   streak: number;
-  sunk: boolean;
   records: RoundRecord[];
   skin: Skin;
 }
@@ -30,8 +29,7 @@ const SCALE = 4; // → 1080 × 1920 (9:16, story-ready)
 const TILE_COL: Record<Tile, [string, string]> = {
   perfect: [PAL.gold, '#B8902F'],
   solved: [PAL.frog, '#5E9E3A'],
-  fell: ['#5FA8C8', '#2E6A86'],
-  unplayed: ['#253040', '#1A222E'],
+  missed: ['#253040', '#1A222E'],
 };
 
 function shadowText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, col: string, shadow: string, scale: number) {
@@ -91,15 +89,13 @@ export function renderScorecard(d: ScorecardData): HTMLCanvasElement {
   frogCanvas.height = 40;
   const fctx = frogCanvas.getContext('2d')!;
   fctx.imageSmoothingEnabled = false;
-  if (!d.sunk) {
-    ellipse(fctx, 24, 34, 18, 5, PAL.padDark);
-    ellipse(fctx, 24, 33, 17, 5, PAL.pad);
-    ellipse(fctx, 22, 32, 13, 3, PAL.padHi);
-    ellipse(fctx, 24, 33, 14, 3, PAL.pad);
-  }
-  drawFrog(fctx, 24, d.sunk ? 38 : 32, d.skin, { pose: d.sunk ? 'swim' : 'celebrate', t: 0.5, waterY: 34 });
+  ellipse(fctx, 24, 34, 18, 5, PAL.padDark);
+  ellipse(fctx, 24, 33, 17, 5, PAL.pad);
+  ellipse(fctx, 22, 32, 13, 3, PAL.padHi);
+  ellipse(fctx, 24, 33, 14, 3, PAL.pad);
+  drawFrog(fctx, 24, 32, d.skin, { pose: 'celebrate', t: 0.5 });
   ctx.drawImage(frogCanvas, VW / 2 - 72, py + ph - 112, 144, 120);
-  if (d.perfect > 0 && !d.sunk) {
+  if (d.perfect > 0) {
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       const r = 54 + hash1(i) * 14;
@@ -126,9 +122,6 @@ export function renderScorecard(d: ScorecardData): HTMLCanvasElement {
     rect(ctx, x, y + 1, ts, ts - 2, c);
     rect(ctx, x + 1, y + ts - 3, ts - 2, 3, dk);
     if (t === 'perfect') drawText(ctx, '1', x + ts / 2, y + 9, '#3A2608', 'large', 1, 'center');
-    if (t === 'fell') {
-      for (const [ox, oy] of [[-4, 2], [4, 2], [0, -3], [-2, -6], [3, -7]]) rect(ctx, x + ts / 2 + ox, y + ts / 2 + oy, 2, 2, '#E4F5F0');
-    }
     if (t === 'solved') rect(ctx, x + ts / 2 - 3, y + ts / 2 - 2, 6, 3, '#2E4A1F');
   });
 

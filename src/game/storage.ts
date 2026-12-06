@@ -28,7 +28,7 @@ function write(key: string, value: unknown) {
 
 export function loadRun(mode: 'daily' | 'practice'): RunState | null {
   const r = read<RunState | null>(`run:${mode}`, null);
-  return r && r.v === 1 ? r : null;
+  return r && r.v === 2 ? r : null;
 }
 
 export function saveRun(run: RunState) {
@@ -58,31 +58,18 @@ export function saveSettings(s: Settings) {
 // ── Profile (identity, cosmetics, unlocks) ─────────────────────────────────
 
 export interface Profile {
-  playerId: string;
-  nickname: string;
   skin: string;
   unlocked: Record<string, string>; // achievement id → date key unlocked
   practiceSolved: number;
 }
 
-function randomId(): string {
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 export function loadProfile(): Profile {
   const p = read<Partial<Profile>>('profile', {});
-  const id = p.playerId ?? randomId();
-  const profile: Profile = {
-    playerId: id,
-    nickname: p.nickname ?? `Frog${parseInt(id.slice(0, 4), 16) % 10000}`,
+  return {
     skin: p.skin ?? 'classic',
     unlocked: p.unlocked ?? {},
     practiceSolved: p.practiceSolved ?? 0,
   };
-  if (!p.playerId) write('profile', profile);
-  return profile;
 }
 
 export function saveProfile(p: Profile) {
@@ -98,17 +85,25 @@ export interface DailyResult {
   solved: number;
   perfect: number;
   peak: number;
-  revivesUsed: number;
+  /** Total wrong guesses across the run. */
+  wrong: number;
   timeMs: number;
-  sunk: boolean;
   tiles: Tile[];
-  clues: number[]; // clues used per round (0 = fell)
+  clues: number[]; // clues used per round (0 = missed)
 }
 
 export type History = Record<number, DailyResult>;
 
+const LEGACY_TILE: Record<string, Tile> = { fell: 'missed', unplayed: 'missed' };
+
 export function loadHistory(): History {
-  return read<History>('history', {});
+  const h = read<History>('history', {});
+  // Older saves used fall/revive rules; fold their tiles into the current set.
+  for (const r of Object.values(h)) {
+    r.tiles = r.tiles.map((t) => LEGACY_TILE[t] ?? t);
+    r.wrong ??= 0;
+  }
+  return h;
 }
 
 export function saveHistory(h: History) {
@@ -124,9 +119,8 @@ export function resultFromRun(run: RunState): DailyResult {
     solved: s.solved,
     perfect: s.perfect,
     peak: s.peak,
-    revivesUsed: s.revivesUsed,
+    wrong: s.wrong,
     timeMs: s.timeMs,
-    sunk: run.sunk,
     tiles: runTiles(run),
     clues: Array.from({ length: ROUNDS_PER_DAY }, (_, i) => {
       const r = run.records[i];
@@ -145,7 +139,7 @@ export interface Stats {
   total: number;
   perfectTotal: number;
   untouchedRuns: number;
-  /** Solved leaps by clues used (index 0 = 1 clue) plus falls at index 5. */
+  /** Solved riddles by clues used (index 0 = 1 clue) plus missed riddles at index 5. */
   distribution: number[];
   weekKey: string;
   weekDistance: number;
@@ -181,8 +175,8 @@ export function computeStats(history: History, todayPuzzle: number, todayKey: st
   const distribution = [0, 0, 0, 0, 0, 0];
   for (const r of results) {
     for (let i = 0; i < r.tiles.length; i++) {
-      if (r.tiles[i] === 'fell') distribution[5]++;
-      else if (r.tiles[i] !== 'unplayed' && r.clues[i] > 0) distribution[r.clues[i] - 1]++;
+      if (r.tiles[i] === 'missed') distribution[5]++;
+      else if (r.clues[i] > 0) distribution[r.clues[i] - 1]++;
     }
   }
   let best = 0;
@@ -233,34 +227,13 @@ export function evaluateAchievements(
   const earned = new Set<string>();
   earned.add('first-splash');
   if (s.perfect > 0) earned.add('golden-leap');
-  if (s.completedAll && s.falls === 0) earned.add('untouchable');
+  if (s.solved === ROUNDS_PER_DAY && s.wrong === 0) earned.add('untouchable');
   if (run.records.some((r) => r.correct && r.multiplier >= 3.5)) earned.add('max-momentum');
   if (s.distance >= 100) earned.add('centurion');
   if (s.distance >= 135) earned.add('pond-legend');
-  if (run.revivesUsed > 0 && !run.sunk && run.records.length === ROUNDS_PER_DAY) earned.add('comeback-kid');
+  if (run.records.some((r) => r.correct && r.wrong >= 3)) earned.add('comeback-kid');
   if (streakFrom(history, run.puzzleNumber) >= 7) earned.add('seven-seas');
   return ACHIEVEMENTS.map((a) => a.id).filter((id) => earned.has(id) && !profile.unlocked[id]);
-}
-
-// ── Friends (local comparisons from pasted share text) ─────────────────────
-
-export interface FriendEntry {
-  id: string;
-  label: string;
-  puzzle: number;
-  distance: number;
-  tiles: Tile[];
-  peak: string;
-  perfect: number;
-  addedAt: number;
-}
-
-export function loadFriends(): FriendEntry[] {
-  return read<FriendEntry[]>('friends', []);
-}
-
-export function saveFriends(f: FriendEntry[]) {
-  write('friends', f);
 }
 
 export function clearAllData() {

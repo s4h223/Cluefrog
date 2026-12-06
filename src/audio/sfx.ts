@@ -115,17 +115,10 @@ class Sfx {
     const notes = Array.from({ length: n }, (_, i) => 659.25 * Math.pow(2, (i * 2) / 12));
     this.seq(notes, 0.04, { vol: 0.07, type: 'triangle', delay: 0.42 });
   }
-  splash() {
-    this.noise(0.6, { vol: 0.35, from: 4000, to: 150 });
-    this.tone(220, 0.35, { type: 'triangle', vol: 0.18, slide: 55 });
-    this.seq([330, 311, 294, 262], 0.12, { vol: 0.08, type: 'square', delay: 0.25 });
-  }
-  buoy() {
-    this.noise(0.2, { vol: 0.15, from: 3000, to: 400 });
-    this.tone(523, 0.08, { vol: 0.1, delay: 0.05 });
-  }
-  revive() {
-    this.seq([262, 330, 392, 523, 659], 0.07, { vol: 0.1, type: 'triangle' });
+  /** Time ran out: the target pad sinks, a little descending phrase. */
+  miss() {
+    this.noise(0.3, { vol: 0.15, from: 2500, to: 200 });
+    this.seq([330, 311, 294, 262], 0.12, { vol: 0.08, type: 'square', delay: 0.1 });
   }
   complete(good: boolean) {
     const m = good ? [523, 659, 784, 1047, 0, 784, 1047, 1319] : [392, 330, 392, 523, 0, 392, 523];

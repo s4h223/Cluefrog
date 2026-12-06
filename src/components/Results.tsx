@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MAX_DAILY_DISTANCE, formatMult } from '../game/constants';
+import { MAX_DAILY_DISTANCE } from '../game/constants';
 import { ACHIEVEMENTS_BY_ID } from '../game/achievements';
 import { runSummary, runTiles } from '../game/run';
 import { SKINS } from '../game/skins';
@@ -15,10 +15,9 @@ import { Icon } from './Pixel';
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
 const TILE_STYLE = {
-  perfect: { bg: '#F4CC62', fg: '#3A2608', label: 'Perfect leap (1 clue)' },
+  perfect: { bg: '#F4CC62', fg: '#3A2608', label: 'Perfect (1 clue, no wrong guesses)' },
   solved: { bg: '#94D653', fg: '#13261A', label: 'Solved' },
-  fell: { bg: '#5FA8C8', fg: '#0B1018', label: 'Fell in' },
-  unplayed: { bg: '#1E2832', fg: '#4A5A4E', label: 'Not reached' },
+  missed: { bg: '#1E2832', fg: '#4A5A4E', label: 'Time ran out' },
 } as const;
 
 export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced: boolean; onClose: () => void }) {
@@ -59,9 +58,9 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
-    const rep = new JourneyReplay(c, run.records, skin, run.sunk, reduced);
+    const rep = new JourneyReplay(c, run.records, skin, reduced);
     return () => rep.destroy();
-  }, [run.records, run.sunk, skin, reduced]);
+  }, [run.records, skin, reduced]);
 
   const text = shareText({
     puzzle: run.puzzleNumber,
@@ -88,7 +87,7 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
       await navigator.clipboard.writeText(text);
       pushToast({ kind: 'info', title: 'COPIED TO CLIPBOARD', body: 'Paste it anywhere. No spoilers inside.' });
     } catch {
-      pushToast({ kind: 'warn', title: 'COPY FAILED', body: 'Select the text below and copy it manually.' });
+      pushToast({ kind: 'warn', title: 'COPY FAILED', body: 'Your browser blocked the clipboard.' });
     }
   };
 
@@ -106,7 +105,6 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
         solved: s.solved,
         timeMs: s.timeMs,
         streak: stats.currentStreak,
-        sunk: run.sunk,
         records: run.records,
         skin,
       });
@@ -137,7 +135,7 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
     }
   };
 
-  const title = practice ? 'PRACTICE COMPLETE' : run.sunk ? `#${pad3(run.puzzleNumber)} · SUNK` : `#${pad3(run.puzzleNumber)} · CROSSED`;
+  const title = practice ? 'PRACTICE COMPLETE' : `PUZZLE #${pad3(run.puzzleNumber)}`;
 
   return (
     <Modal title={title} onClose={onClose} wide tone="gold">
@@ -145,7 +143,7 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
         {/* headline */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="font-pixel text-[10px] tracking-widest text-muted">{practice ? 'PRACTICE DISTANCE' : `TOTAL DISTANCE · ${formatDateKey(run.dateKey)}`}</div>
+            <div className="font-pixel text-[10px] tracking-widest text-muted">{practice ? 'DISTANCE' : `DISTANCE · ${formatDateKey(run.dateKey)}`}</div>
             <div className="flex items-baseline gap-2">
               <span className="font-pixel text-5xl leading-none text-gold sm:text-6xl" style={{ textShadow: '3px 3px 0 #5A4416' }}>
                 {shown}M
@@ -165,7 +163,7 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
               style={{ background: TILE_STYLE[t].bg, color: TILE_STYLE[t].fg, animationDelay: `${i * 90}ms` }}
               title={`Riddle ${i + 1}: ${TILE_STYLE[t].label}`}
             >
-              <span className="font-pixel text-xs">{t === 'fell' ? 'SPLASH' : t === 'unplayed' ? '—' : run.records[i]?.distance + 'M'}</span>
+              <span className="font-pixel text-xs">{t === 'missed' ? '—' : run.records[i]?.distance + 'M'}</span>
             </div>
           ))}
         </div>
@@ -176,15 +174,18 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
         </div>
 
         {/* stats */}
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2">
           <Stat label="SOLVED" value={`${s.solved}/6`} />
-          <Stat label="PERFECT LEAPS" value={`${s.perfect}/6`} tone={s.perfect ? 'text-gold' : undefined} />
-          <Stat label="PEAK MOMENTUM" value={s.peak ? formatMult(s.peak).toUpperCase() : '—'} tone={s.peak >= 3 ? 'text-gold' : 'text-frog'} />
-          <Stat label="REVIVES USED" value={`${s.revivesUsed}/1`} />
-          <Stat label="TIME" value={formatDuration(s.timeMs)} />
-          {!practice && <Stat label="PERSONAL BEST" value={`${stats.best}M`} tone="text-gold" />}
-          {!practice && <Stat label="STREAK" value={`${stats.currentStreak}`} />}
-          {!practice && <Stat label="NEXT PUZZLE" value={formatCountdown(msUntilLocalMidnight(new Date(now)))} small />}
+          {practice ? (
+            <Stat label="TIME" value={formatDuration(s.timeMs)} />
+          ) : (
+            <Stat label="STREAK" value={`${stats.currentStreak}`} />
+          )}
+          {practice ? (
+            <Stat label="PERFECT" value={`${s.perfect}/6`} tone={s.perfect ? 'text-gold' : undefined} />
+          ) : (
+            <Stat label="NEXT PUZZLE" value={formatCountdown(msUntilLocalMidnight(new Date(now)))} small />
+          )}
         </div>
 
         {/* unlocks */}
@@ -210,21 +211,16 @@ export function ResultsScreen({ game, reduced, onClose }: { game: Game; reduced:
         )}
 
         {/* share */}
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-          <pre className="px-corners whitespace-pre-wrap bg-night p-3 text-[13px] leading-snug text-ink/90 shadow-[inset_0_0_0_2px_#1E2C38]" aria-label="Share text">
-            {text}
-          </pre>
-          <div className="flex flex-col gap-2 sm:w-48">
-            <button className="btn btn-primary px-corners text-sm" onClick={share}>
-              <Icon name="share" size={2} /> SHARE
-            </button>
-            <button className="btn btn-ghost px-corners text-xs" onClick={downloadCard} disabled={busy}>
-              <Icon name="download" size={2} /> {busy ? 'DRAWING…' : 'SCORECARD'}
-            </button>
-            <button className="btn btn-ghost px-corners text-xs" onClick={() => { onClose(); actions.newPractice(); }}>
-              <Icon name="practice" size={2} /> {practice ? 'NEW RUN' : 'PRACTICE'}
-            </button>
-          </div>
+        <div className="grid grid-cols-3 gap-2">
+          <button className="btn btn-primary px-corners text-xs sm:text-sm" onClick={share}>
+            <Icon name="share" size={2} /> SHARE
+          </button>
+          <button className="btn btn-ghost px-corners text-xs" onClick={downloadCard} disabled={busy}>
+            <Icon name="download" size={2} /> {busy ? '…' : 'IMAGE'}
+          </button>
+          <button className="btn btn-ghost px-corners text-xs" onClick={() => { onClose(); actions.newPractice(); }}>
+            <Icon name="practice" size={2} /> {practice ? 'AGAIN' : 'PRACTICE'}
+          </button>
         </div>
       </div>
     </Modal>

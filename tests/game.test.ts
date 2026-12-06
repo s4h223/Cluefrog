@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DAILY_DISTANCE, potentialDistance } from '../src/game/constants';
+import { MAX_DAILY_DISTANCE, leapBase, potentialDistance } from '../src/game/constants';
 import { checkAnswer, normalize } from '../src/game/answer';
 import { RIDDLES, RIDDLES_BY_ID } from '../src/game/puzzles/library';
 import { riddleIdsForPuzzle, puzzleNumberForDateKey, practiceRiddleIds } from '../src/game/puzzles/daily';
-import { applyRevive, createRun, finishLeap, nextRound, reconcile, revealClue, startRun, submitAnswer, summaryAction } from '../src/game/run';
-import { parseShareText, shareText } from '../src/game/share';
+import { createRun, finishLeap, nextRound, reconcile, revealClue, runTiles, startRun, submitAnswer, type RunState } from '../src/game/run';
+import { shareText } from '../src/game/share';
 
 describe('scoring', () => {
   it('max distance is 135m', () => expect(MAX_DAILY_DISTANCE).toBe(135));
@@ -12,6 +12,14 @@ describe('scoring', () => {
     expect(potentialDistance(1, 0)).toBe(10);
     expect(potentialDistance(2, 1)).toBe(12);
     expect(potentialDistance(5, 5)).toBe(7);
+  });
+  it('each wrong guess costs 2m of base, never below 2m', () => {
+    expect(leapBase(1, 0)).toBe(10);
+    expect(leapBase(1, 1)).toBe(8);
+    expect(leapBase(1, 3)).toBe(4);
+    expect(leapBase(1, 9)).toBe(2);
+    expect(leapBase(4, 1)).toBe(2);
+    expect(potentialDistance(1, 2, 1)).toBe(16);
   });
 });
 
@@ -78,54 +86,79 @@ describe('daily', () => {
 describe('run flow', () => {
   const ids = riddleIdsForPuzzle(1);
   const answers = ids.map((id) => RIDDLES_BY_ID[id].answer);
+  const guess = (run: RunState, g: string | null, t: number) => submitAnswer(run, g, t).run;
+
   it('perfect run scores 135', () => {
     let run = startRun(createRun('daily', 1, '2026-12-06', ids), 0);
     for (let i = 0; i < 6; i++) {
-      run = submitAnswer(run, answers[i], 1000 + i);
-      run = finishLeap(run);
+      run = finishLeap(guess(run, answers[i], 1000 + i));
       run = nextRound(run, 2000 + i);
     }
     expect(run.phase).toBe('over');
     expect(run.distance).toBe(135);
-    expect(run.sunk).toBe(false);
+    expect(runTiles(run)).toEqual(Array(6).fill('perfect'));
   });
-  it('revive resets momentum and second fall ends the run', () => {
+
+  it('wrong guesses keep the round live and shrink the leap', () => {
     let run = startRun(createRun('daily', 1, '2026-12-06', ids), 0);
-    run = finishLeap(submitAnswer(run, answers[0], 1));
+    const w1 = submitAnswer(run, 'banana', 1);
+    expect(w1.result).toBe('wrong');
+    expect(w1.run.phase).toBe('playing');
+    run = w1.run;
+    // the same wrong guess again is free
+    const again = submitAnswer(run, ' BANANA! ', 2);
+    expect(again.result).toBe('repeat');
+    expect(again.run.wrongGuesses).toHaveLength(1);
+    run = guess(run, 'apple', 3);
+    expect(run.wrongGuesses).toHaveLength(2);
+    const ok = submitAnswer(run, answers[0], 4);
+    expect(ok.result).toBe('correct');
+    run = finishLeap(ok.run);
+    expect(run.distance).toBe(6); // 10 − 2×2
+    expect(run.streak).toBe(1);
+    expect(runTiles(run)[0]).toBe('solved'); // not perfect: had wrong guesses
+    run = nextRound(run, 5);
+    expect(run.wrongGuesses).toEqual([]);
+  });
+
+  it('timeout means no leap, momentum resets, and the game carries on', () => {
+    let run = startRun(createRun('daily', 1, '2026-12-06', ids), 0);
+    run = finishLeap(guess(run, answers[0], 1));
     run = nextRound(run, 2);
     run = revealClue(run);
-    run = finishLeap(submitAnswer(run, answers[1], 3)); // 8 × 1.5 = 12
+    run = finishLeap(guess(run, answers[1], 3)); // 8 × 1.5 = 12
     expect(run.distance).toBe(22);
     run = nextRound(run, 4);
-    run = finishLeap(submitAnswer(run, 'nope', 5));
-    expect(summaryAction(run)).toBe('revive');
-    run = applyRevive(run, 6);
-    expect(run.streak).toBe(0);
+    run = finishLeap(guess(run, null, 5));
     expect(run.distance).toBe(22);
-    run = finishLeap(submitAnswer(run, 'wrong', 7));
-    expect(summaryAction(run)).toBe('results');
-    run = nextRound(run, 8);
+    expect(run.streak).toBe(0);
+    expect(run.phase).toBe('summary');
+    for (let i = 3; i < 6; i++) {
+      run = nextRound(run, 10 + i);
+      expect(run.phase).toBe('playing');
+      run = finishLeap(guess(run, null, 20 + i));
+    }
+    run = nextRound(run, 99);
     expect(run.phase).toBe('over');
-    expect(run.sunk).toBe(true);
+    expect(run.records).toHaveLength(6);
+    expect(runTiles(run)).toEqual(['perfect', 'solved', 'missed', 'missed', 'missed', 'missed']);
   });
-  it('expired clock on reload counts as a timeout', () => {
-    let run = startRun(createRun('daily', 1, '2026-12-06', ids), 0);
+
+  it('expired clock on reload counts as no leap', () => {
+    const run = startRun(createRun('daily', 1, '2026-12-06', ids), 0);
     const { run: r2, expired } = reconcile(run, 10 * 60 * 1000);
     expect(expired).toBe(true);
-    expect(r2.records[0].timedOut).toBe(true);
-    run = r2;
+    expect(r2.records[0].correct).toBe(false);
+    expect(r2.records[0].distance).toBe(0);
   });
 });
 
 describe('share', () => {
-  it('round-trips', () => {
-    const t = shareText({ puzzle: 1, distance: 112, tiles: ['solved', 'perfect', 'solved', 'solved', 'fell', 'perfect'], peak: 3, perfect: 3 });
+  it('formats spoiler-free text', () => {
+    const t = shareText({ puzzle: 1, distance: 112, tiles: ['solved', 'perfect', 'solved', 'solved', 'missed', 'perfect'], peak: 3, perfect: 2 });
     expect(t).toContain('🐸 CLUEFROG #001');
     expect(t).toContain('Distance: 112m / 135m');
-    expect(t).toContain('🟢 🟡 🟢 🟢 💦 🟡');
+    expect(t).toContain('🟢 🟡 🟢 🟢 ⬛ 🟡');
     expect(t).toContain('Peak momentum: 3x');
-    const p = parseShareText(t)!;
-    expect(p.distance).toBe(112);
-    expect(p.tiles).toHaveLength(6);
   });
 });

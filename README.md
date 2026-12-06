@@ -6,9 +6,10 @@
 
 Cluefrog is a daily pixel-art riddle game. Everyone gets the same six riddles each day. Each riddle is one leap across a night-time pond, and the goal is to travel as far as possible.
 
-- **Clues cost distance.** Every riddle has 60 seconds and five clues, from cryptic to obvious. Answering on clue 1 is worth 10m, then 8, 6, 4 and 2.
-- **Momentum multiplies.** Each correct answer in a row adds +0.5x (1x → 3.5x). Six first-clue answers in a row gives the maximum of **135m**.
-- **Don't fall.** A wrong answer or an expired clock drops the frog in the water. You get one life buoy a day: it keeps your distance, resets momentum to 1x and scores 0 for that riddle. A second fall ends the run.
+- **Fewer clues, farther leap.** Every riddle has 60 seconds and five clues, from cryptic to obvious. Solving on clue 1 is worth 10m, then 8, 6, 4 and 2.
+- **Keep guessing.** A wrong guess doesn't end anything. It takes 2m off that riddle's leap (never below 2m), and you guess again. Repeating a guess you already tried costs nothing.
+- **Out of time = no leap.** If the clock runs out, the frog stays on its pad, momentum resets, and you move on. You always play all six riddles.
+- **Momentum multiplies.** Each correct answer in a row adds +0.5x (1x → 3.5x). Six first-clue answers in a row with no wrong guesses gives the maximum of **135m**.
 
 ## Run it
 
@@ -19,14 +20,14 @@ npm test           # rules, answer matching, daily rotation, share format
 npm run build      # production build in dist/
 ```
 
-No account and no backend are needed to play.
+No account, sign-in or server. Everything (today's run, stats, streaks, unlocks) is saved in the browser's local storage.
 
 ## How it's built
 
 | Area | Where |
 | --- | --- |
-| Rules (distances, multiplier, 135m cap) | `src/game/constants.ts` |
-| Run state machine (start → leap → summary → revive → over), refresh-safe timers | `src/game/run.ts` |
+| Rules (distances, wrong-guess penalty, multiplier, 135m cap) | `src/game/constants.ts` |
+| Run state machine (start → guess → leap → summary → over), refresh-safe timers | `src/game/run.ts` |
 | Answer normalisation, synonyms and typo tolerance | `src/game/answer.ts` |
 | Riddle library | `src/game/puzzles/library.ts` |
 | Deterministic daily selection and hand-curated days | `src/game/puzzles/daily.ts` |
@@ -35,7 +36,6 @@ No account and no backend are needed to play.
 | Procedural pixel frog with squash & stretch poses | `src/render/frog.ts` |
 | Journey replay and 1080×1920 scorecard | `src/render/journey.ts`, `src/render/scorecard.ts` |
 | Chiptune sound effects (WebAudio, no audio files) | `src/audio/sfx.ts` |
-| Optional leaderboard server | `server/leaderboard.mjs` |
 
 Stack: React 19, TypeScript, Tailwind CSS 4 and Vite. The pond is drawn on a small canvas (about 120–180 px tall) and scaled up with `image-rendering: pixelated`, so nothing is anti-aliased.
 
@@ -52,29 +52,14 @@ Answers are compared case-insensitively. Accents, punctuation and spacing are ig
 
 ### Persistence and fairness
 
-- Run state is saved to localStorage after every action. When you lock in an answer, the result is saved before the animation plays, so refreshing can't replay or undo a guess.
-- The clock is stored as a start timestamp. Refreshing doesn't reset it, and if it ran out while the tab was closed, it counts as a timeout when you return.
+- Run state is saved to localStorage after every action, including every wrong guess. A correct answer is saved before the animation plays, so refreshing can't replay or undo a guess.
+- The clock is stored as a start timestamp. Refreshing doesn't reset it, and if it ran out while the tab was closed, that riddle counts as no leap when you return.
 - A finished daily run can't be restarted.
 - If a daily run is left unfinished past midnight, it's closed out and recorded the next time the game opens.
 
 ### Practice mode
 
-Practice mode is unlimited. It picks one random riddle per tier and never includes today's daily riddles. Practice runs never touch stats, streaks, achievements or leaderboards.
-
-## Leaderboards: what's real
-
-Cluefrog never shows made-up players or scores.
-
-- **Without a server** (the default), the Daily and Weekly tabs are clearly labelled *offline* and show only your own results on this device.
-- The **Friends** tab works without a server: paste a friend's share text and their result is saved locally next to yours.
-- **With a server**, global daily and weekly (ISO-week cumulative) boards go live:
-
-```bash
-node server/leaderboard.mjs                     # :8787, stores JSON in server/data/
-VITE_CLUEFROG_API=http://localhost:8787 npm run build
-```
-
-The server has no dependencies. It keeps only the first score per player per puzzle and rejects distances the rules can't produce. It has **no authentication**, so treat it as a friendly-competition reference, not anti-cheat.
+Practice mode is unlimited. It picks one random riddle per tier and never includes today's daily riddles. Practice runs never touch stats, streaks or achievements.
 
 ## Achievements and skins
 
@@ -82,11 +67,11 @@ The server has no dependencies. It keeps only the first score per player per puz
 | --- | --- |
 | First Splash: finish a daily run | Mossback |
 | Golden Leap: solve on clue 1 | Gilded |
-| Untouchable: six rounds, no falls | Moonlit |
+| Untouchable: solve all six with no wrong guesses | Moonlit |
 | Maximum Momentum: leap at 3.5x | Ember |
 | Centurion: 100m+ in a day | Glowfrog |
 | Pond Legend: 135m | Pond Legend (crown) |
-| Comeback Kid: finish after reviving | Lifeguard |
+| Never Give Up: solve a riddle after 3+ wrong guesses | Stubborn |
 | Seven Seas: 7-day streak | Old Salt |
 
 Achievements are earned in daily runs only. Skins are cosmetic and never affect gameplay.
@@ -94,5 +79,5 @@ Achievements are earned in daily runs only. Skins are cosmetic and never affect 
 ## Accessibility
 
 - The game follows the OS reduced-motion setting, and Settings can override it. Reduced motion removes screen shake and flashes, cuts most particles and shortens animations.
-- The game is fully keyboard-playable: Enter leaps, Esc closes dialogs. Timers and clues are announced to screen readers.
+- The game is fully keyboard-playable: Enter submits a guess, Esc closes dialogs. Timers and clues are announced to screen readers.
 - Sound can be muted from the header, and the setting is saved.

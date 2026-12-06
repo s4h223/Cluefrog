@@ -74,29 +74,6 @@ export function Icon({ name, size = 2, className, title }: { name: keyof typeof 
   return <PixelArt rows={rows} palette={{ '#': C }} size={size} className={className} title={title} />;
 }
 
-const BUOY_ROWS = [
-  '...rrwww...',
-  '.wwrrwwwrr.',
-  '.ww.....rr.',
-  'rr.......ww',
-  'rr.......ww',
-  'ww.......rr',
-  'ww.......rr',
-  '.rr.....ww.',
-  '.rrwwwrrww.',
-  '...wwwrr...',
-];
-
-export function BuoyIcon({ used = false, size = 2 }: { used?: boolean; size?: number }) {
-  return (
-    <PixelArt
-      rows={BUOY_ROWS}
-      palette={used ? { r: '#2A3440', w: '#1E2832' } : { r: '#E05D5D', w: '#F2F2E6' }}
-      size={size}
-      title={used ? 'Revive used' : 'Revive available'}
-    />
-  );
-}
 
 export function FrogHead({ size = 2, color = '#94D653' }: { size?: number; color?: string }) {
   return (

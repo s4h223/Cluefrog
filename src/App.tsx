@@ -5,12 +5,12 @@ import { loadSettings, saveSettings, type Settings } from './game/storage';
 import { useGame } from './hooks/useGame';
 import type { PondEngine } from './render/pond';
 import { Header, Toasts } from './components/Chrome';
-import { HelpModal, LeaderboardModal, SettingsModal, StatsModal } from './components/Modals';
+import { HelpModal, SettingsModal, StatsModal } from './components/Modals';
 import { OverPanel, ReadyPanel, RiddlePanel, SummaryPanel } from './components/Panels';
 import { PondStage } from './components/PondStage';
 import { ResultsScreen } from './components/Results';
 
-type ModalId = 'help' | 'stats' | 'board' | 'settings' | 'results' | null;
+type ModalId = 'help' | 'stats' | 'settings' | 'results' | null;
 
 function usePrefersReducedMotion() {
   const [v, setV] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -58,19 +58,12 @@ export default function App() {
     prevPhase.current = run.phase;
   }, [run.phase, reduced]);
 
-  // achievement toasts
+  // fanfare when something unlocks (listed on the results screen)
   useEffect(() => {
     if (!game.newUnlocks.length) return;
     const t = setTimeout(() => sfx.unlock_fanfare(), 1900);
     return () => clearTimeout(t);
   }, [game.newUnlocks]);
-
-  useEffect(() => {
-    if (game.expiredNotice) {
-      game.pushToast({ kind: 'warn', title: "TIME RAN OUT WHILE YOU WERE AWAY", body: 'The clock keeps running when the tab is closed.' });
-      game.dismissExpired();
-    }
-  }, [game]);
 
   // global keyboard: unlock audio on first interaction
   useEffect(() => {
@@ -123,8 +116,8 @@ export default function App() {
           <div className="mx-auto h-[min(430px,56dvh)] max-w-5xl px-3 py-3 md:h-[268px] md:px-5 md:py-4">
             {run.phase === 'ready' && <ReadyPanel game={game} onHelp={() => setModal('help')} />}
             {run.phase === 'playing' && <RiddlePanel game={game} />}
-            {(run.phase === 'leaping' || run.phase === 'summary') &&
-              (run.phase === 'leaping' ? <RiddlePanel game={game} /> : <SummaryPanel game={game} />)}
+            {run.phase === 'leaping' && <RiddlePanel game={game} />}
+            {run.phase === 'summary' && <SummaryPanel game={game} />}
             {run.phase === 'over' && <OverPanel game={game} onResults={() => setModal('results')} />}
           </div>
         </div>
@@ -134,7 +127,6 @@ export default function App() {
 
       {modal === 'help' && <HelpModal onClose={closeModal} />}
       {modal === 'stats' && <StatsModal game={game} onClose={closeModal} />}
-      {modal === 'board' && <LeaderboardModal game={game} onClose={closeModal} />}
       {modal === 'settings' && <SettingsModal game={game} settings={settings} onSettings={setSettings} onClose={closeModal} />}
       {modal === 'results' && run.phase === 'over' && <ResultsScreen game={game} reduced={reduced} onClose={closeModal} />}
     </div>

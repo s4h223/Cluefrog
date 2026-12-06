@@ -99,8 +99,8 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, sk
     rect(ctx, sx(-5), cy + 1, 1, 1, skin.belly);
   }
 
-  // buoy scarf accessory
-  if (skin.accessory === 'buoy-scarf') {
+  // striped scarf accessory
+  if (skin.accessory === 'scarf') {
     const by = cy + 1;
     for (let i = -rx + 1; i <= rx - 1; i++) {
       const seg = Math.floor((i + 20) / 3) % 2 === 0;
@@ -185,22 +185,4 @@ export function drawFrog(ctx: CanvasRenderingContext2D, x: number, y: number, sk
   }
 
   if (pose === 'swim' && o.waterY != null) ctx.restore();
-}
-
-/** Pixel life buoy (ring) — used in the HUD sprite sheet and the revive animation. */
-export function drawBuoy(ctx: CanvasRenderingContext2D, x: number, y: number, r = 5) {
-  const X = Math.round(x);
-  const Y = Math.round(y);
-  ellipse(ctx, X, Y, r + 1, Math.max(2, Math.round(r * 0.55)) + 1, '#2A1414');
-  const ry = Math.max(2, Math.round(r * 0.55));
-  for (let dy = -ry; dy <= ry; dy++) {
-    const hw = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.25)) ** 2)));
-    for (let dx = -hw; dx <= hw; dx++) {
-      const a = Math.atan2(dy / ry, dx / r);
-      const seg = Math.floor(((a + Math.PI) / (Math.PI * 2)) * 8) % 2 === 0;
-      ctx.fillStyle = seg ? '#E05D5D' : '#F2F2E6';
-      ctx.fillRect(X + dx, Y + dy, 1, 1);
-    }
-  }
-  ellipse(ctx, X, Y, Math.max(1, Math.round(r * 0.45)), Math.max(1, Math.round(ry * 0.4)), '#0C1922');
 }

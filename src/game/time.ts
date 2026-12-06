@@ -41,7 +41,7 @@ export function formatDuration(ms: number): string {
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** ISO-8601 week key (Monday start) for weekly leaderboards, e.g. "2026-W49". */
+/** ISO-8601 week key (Monday start) for the weekly stats row, e.g. "2026-W49". */
 export function isoWeekKey(dateKey: string): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));

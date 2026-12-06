@@ -92,7 +92,7 @@ export function Header({
   mode: Mode;
   muted: boolean;
   onMode: (m: Mode) => void;
-  onOpen: (m: 'help' | 'stats' | 'board' | 'settings') => void;
+  onOpen: (m: 'help' | 'stats' | 'settings') => void;
   onToggleMute: () => void;
   locked: boolean;
 }) {
@@ -130,9 +130,6 @@ export function Header({
         <button className="btn-icon" onClick={() => onOpen('stats')} aria-label="Stats and achievements" title="Stats & wardrobe">
           <Icon name="stats" size={2} />
         </button>
-        <button className="btn-icon" onClick={() => onOpen('board')} aria-label="Leaderboards" title="Leaderboards">
-          <Icon name="trophy" size={2} />
-        </button>
         <button className="btn-icon" onClick={onToggleMute} aria-label={muted ? 'Unmute' : 'Mute'} title={muted ? 'Sound off' : 'Sound on'}>
           <Icon name={muted ? 'mute' : 'sound'} size={2} />
         </button>
@@ -168,12 +165,12 @@ export function AchievementBadge({ id, earned, size = 3 }: { id: string; earned:
     shield: ['#######', '#.....#', '#..#..#', '#.###.#', '.#.#.#.', '..#.#..', '...#...'],
     bolt: ['....##.', '...##..', '..##...', '.#####.', '...##..', '..##...', '.##....'],
     crown: ['#..#..#', '##.#.##', '#######', '#######', '#.#.#.#', '#######', '.......'],
-    buoy: ['..###..', '.#...#.', '#.....#', '#.....#', '#.....#', '.#...#.', '..###..'],
+    heart: ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
     wave: ['.......', '..##...', '.#..#..', '#....##', '.......', '.##..##', '#..##..'],
     drop: ['...#...', '..###..', '.#####.', '#######', '#######', '.#####.', '..###..'],
     hundred: ['.......', '#.###.###', '#.#.#.#.#', '#.#.#.#.#', '#.#.#.#.#', '#.###.###', '.......'],
   };
-  const color = earned ? (a.icon === 'gold' || a.icon === 'crown' ? '#F4CC62' : a.icon === 'buoy' ? '#E05D5D' : '#94D653') : '#2A3440';
+  const color = earned ? (a.icon === 'gold' || a.icon === 'crown' ? '#F4CC62' : a.icon === 'heart' ? '#E05D5D' : '#94D653') : '#2A3440';
   const r = rows[a.icon];
   const w = Math.max(...r.map((x) => x.length));
   return (

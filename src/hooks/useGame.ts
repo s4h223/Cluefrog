@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
-import { ROUND_MS, URGENT_SECONDS, baseDistance, multiplierForStreak, potentialDistance } from '../game/constants';
+import { CLUES_PER_ROUND, ROUND_MS, URGENT_SECONDS, leapBase, multiplierForStreak } from '../game/constants';
 import { practiceRiddleIds, riddleIdsForPuzzle, todayPuzzleNumber } from '../game/puzzles/daily';
 import {
-  applyRevive,
   createRun,
   endRun,
   finishLeap,
+  isFinalRound,
+  isPerfect,
   lastRecord,
   nextRound,
+  potential,
   reconcile,
   revealClue,
   startRun,
   submitAnswer,
-  summaryAction,
   timeLeftMs,
   type Mode,
   type RunState,
@@ -31,8 +32,7 @@ import {
   type History,
   type Profile,
 } from '../game/storage';
-import { dateKeyFromLocal, isoWeekKey } from '../game/time';
-import { submitScore } from '../game/leaderboard';
+import { dateKeyFromLocal } from '../game/time';
 import type { PondEngine } from '../render/pond';
 
 export interface Toast {
@@ -57,7 +57,6 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
   const [profile, setProfile] = useState<Profile>(() => loadProfile());
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [mode, setMode] = useState<Mode>('daily');
-  const [expiredNotice, setExpiredNotice] = useState(false);
   const [animating, setAnimating] = useState(false);
   const [newUnlocks, setNewUnlocks] = useState<string[]>([]);
   const toastId = useRef(1);
@@ -73,7 +72,6 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     const now = Date.now();
     const today = todayPuzzleNumber();
     let daily = loadRun('daily');
-    let expired = false;
     if (!daily || daily.puzzleNumber !== today) {
       if (daily && daily.phase !== 'ready' && !daily.recorded) {
         // A run from a previous day was left unfinished — close it out so it counts as played.
@@ -86,9 +84,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
       }
       daily = freshDaily();
     } else {
-      const r = reconcile(daily, now);
-      daily = r.run;
-      expired = r.expired;
+      daily = reconcile(daily, now).run;
     }
     let practice = loadRun('practice');
     if (!practice) practice = freshPractice();
@@ -96,7 +92,6 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
       practice = reconcile(practice, now).run;
       if (practice.phase === 'leaping') practice = finishLeap(practice);
     }
-    if (expired) queueMicrotask(() => setExpiredNotice(true));
     return { daily, practice };
   });
 
@@ -138,13 +133,12 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     }
   }, [secsLeft, run.phase, timeLeft]);
 
-  // ── Finalising a daily run: history, streak, achievements, leaderboard ──
+  // ── Finalising a daily run: history, streak, achievements ──
   const finalize = useCallback(
     (r: RunState) => {
       if (r.mode !== 'daily' || r.recorded) return r;
       const h = { ...loadHistory() };
-      const result = resultFromRun(r);
-      h[r.puzzleNumber] = result;
+      h[r.puzzleNumber] = resultFromRun(r);
       saveHistory(h);
       setHistory(h);
       const p = loadProfile();
@@ -156,17 +150,6 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
         setProfile(updated);
         setNewUnlocks(unlocked);
       } else setNewUnlocks([]);
-      void submitScore({
-        playerId: p.playerId,
-        name: p.nickname,
-        puzzle: r.puzzleNumber,
-        week: isoWeekKey(r.dateKey),
-        distance: result.distance,
-        solved: result.solved,
-        perfect: result.perfect,
-        peak: result.peak,
-        timeMs: result.timeMs,
-      });
       return { ...r, recorded: true };
     },
     [],
@@ -180,13 +163,8 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
       if (!rec) return;
       setAnimating(true);
       if (eng) {
-        if (rec.correct) {
-          await eng.leap(rec.fromM, rec.toM, { perfect: rec.cluesUsed === 1, mult: rec.multiplier });
-        } else {
-          const targetM = rec.fromM + rec.base * rec.multiplier;
-          if (!rec.timedOut) sfx.wrong();
-          await eng.fall(rec.fromM, rec.toM, { timedOut: rec.timedOut, targetM });
-        }
+        if (rec.correct) await eng.leap(rec.fromM, rec.toM, { perfect: isPerfect(rec), mult: rec.multiplier });
+        else await eng.stay(rec.fromM, rec.fromM + rec.base * rec.multiplier);
       }
       setAnimating(false);
       const latest = runRef.current[r.mode];
@@ -195,7 +173,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     [commit, engineRef],
   );
 
-  // If we restored a run whose clock expired while away, play the fall now.
+  // If we restored a run whose clock expired while away, play the "no leap" beat now.
   const playedExpired = useRef(false);
   useEffect(() => {
     if (runRef.current.daily.phase !== 'leaping') return;
@@ -226,17 +204,30 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     }
   }, [animating, commit, current]);
 
+  /** Bumps on every rejected guess so the input can shake; `repeat` = already tried that. */
+  const [feedback, setFeedback] = useState<{ n: number; kind: 'wrong' | 'repeat' }>({ n: 0, kind: 'wrong' });
+
+  /** Returns true when the guess ended the round (so the input can clear). */
   const submit = useCallback(
-    (guess: string | null) => {
+    (guess: string | null): boolean => {
       const r = current();
-      if (r.phase !== 'playing' || animating) return;
-      if (guess != null && !guess.trim()) return;
+      if (r.phase !== 'playing' || animating) return false;
+      if (guess != null && !guess.trim()) return false;
       sfx.unlock();
-      const next = submitAnswer(r, guess, Date.now());
+      const { run: next, result } = submitAnswer(r, guess, Date.now());
+      if (result === 'wrong' || result === 'repeat') {
+        if (result === 'wrong') commit(next);
+        sfx.wrong();
+        engineRef.current?.flinch();
+        setFeedback((f) => ({ n: f.n + 1, kind: result }));
+        return false;
+      }
+      if (next === r) return false;
       commit(next);
       void playOutcome(next);
+      return true;
     },
-    [animating, commit, current, playOutcome],
+    [animating, commit, current, engineRef, playOutcome],
   );
 
   // timeout watcher
@@ -249,7 +240,7 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     let next = endRun(r, Date.now());
     next = finalize(next);
     commit(next);
-    const good = !next.sunk;
+    const good = next.records.some((x) => x.correct);
     sfx.complete(good);
     if (good) engineRef.current?.celebrate();
   }, [commit, current, engineRef, finalize]);
@@ -258,26 +249,9 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     const r = current();
     if (r.phase !== 'summary') return;
     sfx.click();
-    const act = summaryAction(r);
-    if (act === 'results') return finish();
-    if (act === 'next') commit(nextRound(r, Date.now()));
+    if (isFinalRound(r)) return finish();
+    commit(nextRound(r, Date.now()));
   }, [commit, current, finish]);
-
-  const revive = useCallback(() => {
-    const r = current();
-    const rec = lastRecord(r);
-    if (!rec || summaryAction(r) !== 'revive') return;
-    sfx.click();
-    const next = applyRevive(r, Date.now());
-    commit(next);
-    setAnimating(true);
-    const eng = engineRef.current;
-    const done = () => setAnimating(false);
-    if (eng) void eng.revive(rec.toM, rec.fromM).then(done);
-    else done();
-  }, [commit, current, engineRef]);
-
-  const giveUp = useCallback(() => finish(), [finish]);
 
   const newPractice = useCallback(() => {
     sfx.click();
@@ -322,10 +296,11 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
   );
 
   const shownStreak = leapRec ? (leapRec.multiplier - 1) * 2 : run.streak;
-  const potentialNow = potentialDistance(run.cluesRevealed, shownStreak);
+  const potentialNow = leapRec ? leapRec.base * leapRec.multiplier : potential(run);
+  const wrongNow = run.wrongGuesses.length;
   const nextCost =
-    run.cluesRevealed < 5
-      ? (baseDistance(run.cluesRevealed) - baseDistance(run.cluesRevealed + 1)) * multiplierForStreak(shownStreak)
+    run.cluesRevealed < CLUES_PER_ROUND
+      ? (leapBase(run.cluesRevealed, wrongNow) - leapBase(run.cluesRevealed + 1, wrongNow)) * multiplierForStreak(run.streak)
       : 0;
 
   return {
@@ -345,11 +320,10 @@ export function useGame(engineRef: React.RefObject<PondEngine | null>) {
     potential: potentialNow,
     shownStreak,
     nextCost,
-    expiredNotice,
-    dismissExpired: () => setExpiredNotice(false),
+    feedback,
     newUnlocks,
     clearUnlocks: () => setNewUnlocks([]),
-    actions: { start, reveal, submit, advance, revive, giveUp, newPractice, switchMode, updateProfile },
+    actions: { start, reveal, submit, advance, newPractice, switchMode, updateProfile },
   };
 }
 

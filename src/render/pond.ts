@@ -1,8 +1,8 @@
 import type { Skin } from '../game/skins';
 import { getSkin } from '../game/skins';
-import { drawBuoy, drawFrog, type FrogPose } from './frog';
+import { drawFrog, type FrogPose } from './frog';
 import { drawText, textWidth } from './pixelFont';
-import { PAL, clamp, dot, ease, ellipse, ellipseRing, hash1, hash2, lerp, line, rect } from './pixel';
+import { PAL, clamp, dot, ellipse, ellipseRing, hash1, hash2, lerp, line, rect } from './pixel';
 
 /** World scale: virtual pixels per meter. */
 export const PPM = 6;
@@ -11,7 +11,6 @@ export interface PondScene {
   /** Landing pads, in meters. Always includes 0. */
   pads: number[];
   frogM: number;
-  inWater: boolean;
   /** Potential landing pad (absolute meters) while a riddle is live. */
   target: { m: number; perfect: boolean; label: string } | null;
   /** 0 (calm) → 1 (last second). */
@@ -27,9 +26,7 @@ export interface PondScene {
 export type EngineEvent =
   | { type: 'launch'; power: number }
   | { type: 'land'; perfect: boolean; mult: number }
-  | { type: 'splash' }
-  | { type: 'buoy' }
-  | { type: 'climb' };
+  | { type: 'stay' };
 
 interface Particle {
   x: number;
@@ -68,25 +65,11 @@ type Action =
       resolve: () => void;
     }
   | {
-      kind: 'fall';
+      kind: 'stay';
       t0: number;
-      from: number;
-      to: number;
-      flight: number;
-      h: number;
-      timedOut: boolean;
+      at: number;
       targetM: number | null;
-      splashed: boolean;
-      launched: boolean;
-      resolve: () => void;
-    }
-  | {
-      kind: 'revive';
-      t0: number;
-      water: number;
-      pad: number;
-      buoyIn: boolean;
-      climbed: boolean;
+      noticed: boolean;
       resolve: () => void;
     };
 
@@ -107,7 +90,6 @@ export class PondEngine {
   private scene: PondScene = {
     pads: [0],
     frogM: 0,
-    inWater: false,
     target: null,
     urgency: 0,
     momentum: 1,
@@ -126,11 +108,11 @@ export class PondEngine {
   private flashColor: string = PAL.gold;
   private padDip: { m: number; t0: number } | null = null;
   private sinking: { m: number; t0: number } | null = null;
+  private flinchAt = -10;
   private nextBubble = 1;
   private shootingStar: { x: number; y: number; t0: number } | null = null;
   private nextShoot = 8;
-  private frogDraw = { x: 0, y: 0, pose: 'idle' as FrogPose, squash: 1, dir: 1 as 1 | -1, look: 0, swim: false };
-  private buoy: { x: number; y: number; visible: boolean } = { x: 0, y: 0, visible: false };
+  private frogDraw = { x: 0, y: 0, pose: 'idle' as FrogPose, squash: 1, dir: 1 as 1 | -1, look: 0 };
   onEvent: ((e: EngineEvent) => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -200,12 +182,8 @@ export class PondEngine {
 
   private cameraGoal(): number {
     const W = this.W;
-    if (this.action) {
-      const fx = this.frogDraw.x;
-      if (this.action.kind === 'revive') return fx - W * 0.4;
-      return fx - W * 0.4;
-    }
-    const fx = this.wx(this.scene.inWater ? this.scene.frogM : this.scene.frogM);
+    if (this.action?.kind === 'leap') return this.frogDraw.x - W * 0.4;
+    const fx = this.wx(this.scene.frogM);
     if (this.scene.idleTitle) return fx - W * 0.38;
     let goal = fx - W * 0.26;
     const tgt = this.scene.target;
@@ -241,42 +219,19 @@ export class PondEngine {
     });
   }
 
-  fall(fromM: number, toM: number, opts: { timedOut: boolean; targetM: number | null }): Promise<void> {
+  /** Time ran out: the target pad sinks away and the frog stays where it is. */
+  stay(atM: number, targetM: number | null): Promise<void> {
     this.action?.resolve();
-    const from = this.wx(fromM);
-    const to = this.wx(toM);
-    const d = Math.abs(to - from);
-    if (opts.targetM != null) this.sinking = { m: opts.targetM, t0: this.t + (opts.timedOut ? 0 : CROUCH + 0.25) };
+    if (targetM != null) this.sinking = { m: targetM, t0: this.t };
     return new Promise((resolve) => {
-      this.action = {
-        kind: 'fall',
-        t0: this.t,
-        from,
-        to,
-        flight: opts.timedOut ? 0.45 : clamp(0.45 + d * 0.002, 0.5, 1.1),
-        h: opts.timedOut ? 8 : this.arcHeight(d) * 0.85,
-        timedOut: opts.timedOut,
-        targetM: opts.targetM,
-        splashed: false,
-        launched: false,
-        resolve,
-      };
+      this.action = { kind: 'stay', t0: this.t, at: this.wx(atM), targetM, noticed: false, resolve };
     });
   }
 
-  revive(waterM: number, padM: number): Promise<void> {
-    this.action?.resolve();
-    return new Promise((resolve) => {
-      this.action = {
-        kind: 'revive',
-        t0: this.t,
-        water: this.wx(waterM),
-        pad: this.wx(padM),
-        buoyIn: false,
-        climbed: false,
-        resolve,
-      };
-    });
+  /** A wrong guess: quick head-shake, no change to the run's flow. */
+  flinch() {
+    this.flinchAt = this.t;
+    this.shake(120);
   }
 
   celebrate() {
@@ -377,14 +332,13 @@ export class PondEngine {
       f.dir = 1;
       f.look = 0;
       f.squash = 1;
-      if (s.inWater) {
-        f.pose = 'swim';
-        f.swim = true;
-        f.y = this.laneY + 7 + Math.round(Math.sin(this.t * 2.4));
-        if (Math.random() < dt * 0.8) this.ripple(f.x, this.laneY + 4, 1);
-      } else {
-        f.swim = false;
+      {
         f.pose = 'idle';
+        const fe = this.t - this.flinchAt;
+        if (fe < 0.35) {
+          f.x += Math.round(Math.sin(fe * 55) * 2 * (1 - fe / 0.35));
+          f.squash = 0.9;
+        }
         f.y = laneTop + this.padOffset(s.frogM);
         // momentum sparkles
         if (!s.reduced && s.momentum >= 2 && !s.idleTitle && Math.random() < dt * (s.momentum - 1.2) * 3) {
@@ -472,95 +426,29 @@ export class PondEngine {
         this.action = null;
         a.resolve();
       }
-    } else if (a.kind === 'fall') {
+    } else if (a.kind === 'stay') {
       const e = (this.t - a.t0) / ts;
-      const crouch = a.timedOut ? 0.35 : CROUCH;
-      const waterY = this.laneY + 7;
-      if (e < crouch) {
+      f.x = a.at;
+      f.y = laneTop + this.padOffset(a.at / PPM);
+      f.dir = 1;
+      f.look = -1;
+      if (!a.noticed) {
+        a.noticed = true;
+        this.onEvent?.({ type: 'stay' });
+        this.ripple(this.wx(a.targetM ?? a.at / PPM), this.laneY + 1, 2, PAL.danger);
+      }
+      if (e < 0.5) {
         f.pose = 'crouch';
-        f.x = a.from + (a.timedOut ? Math.round(Math.sin(e * 60)) : 0);
-        f.y = laneTop + this.padOffset(a.from / PPM);
-      } else if (e < crouch + a.flight) {
-        if (!a.launched) {
-          a.launched = true;
-          this.onEvent?.({ type: 'launch', power: a.timedOut ? 0.1 : 0.5 });
-        }
-        const u = (e - crouch) / a.flight;
-        f.x = lerp(a.from, a.to, u);
-        const arc = -4 * a.h * u * (1 - u);
-        f.y = lerp(laneTop, waterY, u * u) + arc;
-        f.pose = u < 0.45 ? 'jump' : 'fall';
-        f.look = u < 0.45 ? 1 : 0;
-        f.squash = u < 0.45 ? 1.15 : 1;
-      } else if (e < crouch + a.flight + 0.9) {
-        if (!a.splashed) {
-          a.splashed = true;
-          this.splash(a.to, this.laneY + 4, true);
-          this.shake(320);
-          this.flash(PAL.danger, 90);
-          this.onEvent?.({ type: 'splash' });
-        }
-        f.x = a.to;
-        f.pose = 'swim';
-        f.swim = true;
-        const se = e - crouch - a.flight;
-        f.y = waterY + Math.round(Math.max(0, 6 - se * 14)) + Math.round(Math.sin(this.t * 2.4));
+        f.squash = 1;
+        f.x += Math.round(Math.sin(e * 40));
+      } else if (e < 1.1) {
+        f.pose = 'idle';
+        f.squash = 1;
       } else {
+        this.sinking = null;
         this.action = null;
         a.resolve();
       }
-    } else if (a.kind === 'revive') {
-      const e = (this.t - a.t0) / ts;
-      const waterY = this.laneY + 7;
-      const dropEnd = 0.5;
-      const swimEnd = 1.7;
-      const climbEnd = 2.05;
-      this.buoy.visible = true;
-      if (e < dropEnd) {
-        const u = e / dropEnd;
-        this.buoy.x = a.water + 6;
-        this.buoy.y = lerp(-10, this.laneY + 3, ease.outCubic(u));
-        f.x = a.water;
-        f.pose = 'swim';
-        f.y = waterY + Math.round(Math.sin(this.t * 2.4));
-        f.dir = 1;
-      } else if (e < swimEnd) {
-        if (!a.buoyIn) {
-          a.buoyIn = true;
-          this.splash(a.water + 6, this.laneY + 3, false);
-          this.onEvent?.({ type: 'buoy' });
-        }
-        const u = ease.inOutSine((e - dropEnd) / (swimEnd - dropEnd));
-        f.x = lerp(a.water, a.pad + 10, u);
-        f.dir = -1;
-        f.pose = 'swim';
-        f.y = waterY + Math.round(Math.sin(this.t * 6));
-        this.buoy.x = f.x + 2;
-        this.buoy.y = this.laneY + 3 + Math.round(Math.sin(this.t * 6 + 1));
-        if (Math.random() < 0.35) this.ripple(f.x + 4, this.laneY + 4, 1);
-      } else if (e < climbEnd) {
-        if (!a.climbed) {
-          a.climbed = true;
-          this.onEvent?.({ type: 'climb' });
-        }
-        const u = (e - swimEnd) / (climbEnd - swimEnd);
-        f.x = lerp(a.pad + 10, a.pad, u);
-        f.y = lerp(waterY, laneTop, u) - 4 * 10 * u * (1 - u);
-        f.pose = 'jump';
-        f.dir = -1;
-        this.buoy.y = this.laneY + 3 + u * 2;
-      } else if (e < climbEnd + 0.15) {
-        f.x = a.pad;
-        f.y = laneTop;
-        f.pose = 'land';
-        f.dir = 1;
-      } else {
-        this.buoy.visible = false;
-        this.padDip = { m: a.pad / PPM, t0: this.t };
-        this.action = null;
-        a.resolve();
-      }
-      f.swim = f.pose === 'swim';
     }
 
     // camera
@@ -624,7 +512,7 @@ export class PondEngine {
     this.drawMarkers(cam);
     this.drawLane(cam);
     this.drawArc(cam);
-    this.drawFrogAndBuoy(cam);
+    this.drawFrogLayer(cam);
     this.drawRipples(cam);
     this.drawParticles(cam);
     this.drawPadsLayer(cam, 'front');
@@ -870,13 +758,12 @@ export class PondEngine {
   private drawLane(cam: number) {
     const s = this.scene;
     const lane = this.laneY;
-    const sinkingM = this.sinking?.m;
     s.pads.forEach((m, i) => {
       const x = this.wx(m) - cam;
       if (x < -30 || x > this.W + 30) return;
       const rx = 10 + Math.floor(hash1(i * 5 + 3) * 3);
       let glow: string | undefined;
-      if (!s.inWater && Math.abs(m - s.frogM) < 0.01 && !s.idleTitle && !this.action) {
+      if (Math.abs(m - s.frogM) < 0.01 && !s.idleTitle && !this.action) {
         if (s.momentum >= 3) glow = this.t % 0.6 < 0.3 ? PAL.gold : PAL.goldDark;
         else if (s.momentum >= 2) glow = this.t % 0.8 < 0.4 ? PAL.frog : '#5E9E3A';
       }
@@ -886,35 +773,31 @@ export class PondEngine {
     // potential target pad
     const tgt = s.target;
     const leapAction = this.action?.kind === 'leap' ? this.action : null;
-    const fallAction = this.action?.kind === 'fall' ? this.action : null;
-    if ((tgt && this.targetAlpha > 0) || leapAction || fallAction) {
-      let m = leapAction ? leapAction.to / PPM : this.targetShown;
-      if (fallAction) m = fallAction.targetM ?? m;
+    const stayAction = this.action?.kind === 'stay' ? this.action : null;
+    if (leapAction?.landed) return; // the real pad is drawn in the lane list now
+    if ((tgt && this.targetAlpha > 0) || leapAction || stayAction?.targetM != null) {
+      const m = leapAction ? leapAction.to / PPM : stayAction?.targetM ?? this.targetShown;
       const x = Math.round(this.wx(m) - cam);
       let y = lane;
       let rx = 10;
-      if (fallAction && this.sinking) {
+      if (stayAction && this.sinking) {
         const e = this.t - this.sinking.t0;
-        if (e > 0) {
-          y += Math.round(Math.min(6, e * 10));
-          rx = Math.max(0, Math.round(10 - e * 14));
-          if (Math.random() < 0.3) this.particles.push({ x: this.wx(m) + (Math.random() - 0.5) * 10, y: lane + 2, vx: 0, vy: -8, life: 0, max: 0.4, color: PAL.waterFoam, size: 1, g: 0 });
-        }
+        y += Math.round(Math.min(6, e * 10));
+        rx = Math.max(0, Math.round(10 - e * 14));
+        if (Math.random() < 0.3) this.particles.push({ x: this.wx(m) + (Math.random() - 0.5) * 10, y: lane + 2, vx: 0, vy: -8, life: 0, max: 0.4, color: PAL.waterFoam, size: 1, g: 0 });
       }
-      if (fallAction && fallAction.timedOut) rx = 0;
-      if (leapAction?.landed) return; // real pad now drawn in lane list
-      if (sinkingM != null && !fallAction) this.sinking = null;
       if (rx > 0 && x > -30 && x < this.W + 30) {
+        const flinching = this.t - this.flinchAt < 0.35;
         const urgent = s.urgency > 0 && Math.floor(this.t * (3 + s.urgency * 6)) % 2 === 0;
-        const glow = urgent ? PAL.danger : tgt?.perfect ? PAL.gold : PAL.frog;
-        this.drawPad(x, y, rx, 999, 'lane', leapAction || fallAction ? undefined : glow);
+        const glow = urgent || flinching ? PAL.danger : tgt?.perfect ? PAL.gold : PAL.frog;
+        this.drawPad(x, y, rx, 999, 'lane', leapAction || stayAction ? undefined : glow);
       }
     }
   }
 
   private drawArc(cam: number) {
     const s = this.scene;
-    if (!s.target || this.action || s.inWater || s.idleTitle || this.targetAlpha < 0.3) return;
+    if (!s.target || this.action || s.idleTitle || this.targetAlpha < 0.3) return;
     const ctx = this.ctx;
     const x0 = this.wx(s.frogM);
     const x1 = this.wx(this.targetShown);
@@ -985,33 +868,24 @@ export class PondEngine {
     }
   }
 
-  private drawFrogAndBuoy(cam: number) {
+  private drawFrogLayer(cam: number) {
     const f = this.frogDraw;
     const s = this.scene;
     const x = f.x - cam;
     // shadow on water during flight
-    if (this.action && (f.pose === 'jump' || f.pose === 'fall') && f.y < this.laneY - 4) {
+    if (this.action && f.pose === 'jump' && f.y < this.laneY - 4) {
       const sh = Math.max(2, 7 - Math.round((this.laneY - f.y) / 10));
       ellipse(this.ctx, x, this.laneY + 1, sh, 1, '#0A1820');
     }
-    if (this.buoy.visible) drawBuoy(this.ctx, this.buoy.x - cam, this.buoy.y, 5);
-    let glow: string | null = null;
-    if (!s.reduced && (this.action?.kind === 'leap' && this.action.perfect)) glow = null;
     drawFrog(this.ctx, x, f.y, s.skin, {
       pose: f.pose,
       t: this.t,
       squash: f.squash,
       dir: f.dir,
       look: f.look,
-      waterY: this.laneY + 4,
-      glow,
     });
-    if (f.pose === 'swim' || f.swim) {
-      // water line ring around swimming frog
-      ellipseRing(this.ctx, x, this.laneY + 4, 9, 2, PAL.waterHi, true);
-    }
     // nervous sweat drop in the last seconds
-    if (s.urgency > 0.3 && !this.action && !s.inWater) {
+    if (s.urgency > 0.3 && !this.action) {
       const k = (this.t * 1.5) % 1;
       const dx = x + 9;
       const dy = f.y - 17 + Math.round(k * 5);
@@ -1020,9 +894,6 @@ export class PondEngine {
         dot(this.ctx, dx, dy + 1, '#9FD8F0');
         dot(this.ctx, dx - 1, dy + 1, '#5FA8C8');
       }
-    }
-    if (s.skin.accessory === 'halo' || s.momentum >= 3) {
-      // handled in drawFrog / pad glow
     }
   }
 

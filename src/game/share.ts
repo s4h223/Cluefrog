@@ -1,12 +1,10 @@
 import { MAX_DAILY_DISTANCE, formatMult } from './constants';
 import type { Tile } from './run';
-import type { FriendEntry } from './storage';
 
 export const TILE_EMOJI: Record<Tile, string> = {
   perfect: '🟡',
   solved: '🟢',
-  fell: '💦',
-  unplayed: '⬛',
+  missed: '⬛',
 };
 
 export interface ShareInput {
@@ -35,34 +33,4 @@ export function shareText(i: ShareInput): string {
   ];
   if (i.url) lines.push(i.url);
   return lines.join('\n');
-}
-
-const EMOJI_TO_TILE: Record<string, Tile> = {
-  '🟡': 'perfect',
-  '🟢': 'solved',
-  '💦': 'fell',
-  '⬛': 'unplayed',
-};
-
-/** Parse a friend's pasted share text. Returns null if it isn't a Cluefrog result. */
-export function parseShareText(text: string): Omit<FriendEntry, 'id' | 'label' | 'addedAt'> | null {
-  const num = text.match(/CLUEFROG\s*#\s*(\d+)/i);
-  const dist = text.match(/Distance:\s*(\d+)\s*m/i);
-  if (!num || !dist) return null;
-  const tiles: Tile[] = [];
-  for (const ch of Array.from(text)) {
-    const t = EMOJI_TO_TILE[ch];
-    if (t) tiles.push(t);
-  }
-  const peak = text.match(/Peak momentum:\s*([\d.]+x)/i)?.[1] ?? '—';
-  const perfect = Number(text.match(/Perfect leaps:\s*(\d+)/i)?.[1] ?? 0);
-  const distance = Number(dist[1]);
-  if (!Number.isFinite(distance) || distance < 0 || distance > MAX_DAILY_DISTANCE) return null;
-  return {
-    puzzle: Number(num[1]),
-    distance,
-    tiles: tiles.slice(0, 6),
-    peak,
-    perfect,
-  };
 }

@@ -4,7 +4,6 @@ import { sfx } from '../audio/sfx';
 import { ROUND_MS, URGENT_SECONDS, formatMult } from '../game/constants';
 import { lastRecord, type RunState } from '../game/run';
 import type { Skin } from '../game/skins';
-import { BuoyIcon } from './Pixel';
 import { Wordmark } from './Wordmark';
 
 interface Props {
@@ -84,16 +83,10 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
             setMultBump((b) => b + 1);
           }
           break;
-        case 'splash':
-          sfx.splash();
-          show({ text: rec?.timedOut ? "TIME'S UP!" : 'SPLASH!', sub: rec?.timedOut ? 'TOO SLOW' : 'WRONG ANSWER', tone: 'danger' });
-          break;
-        case 'buoy':
-          sfx.buoy();
-          break;
-        case 'climb':
-          sfx.revive();
-          show({ text: 'BACK ON THE PAD', sub: 'MOMENTUM RESET TO 1X', tone: 'ink' });
+        case 'stay':
+          setLandedCount(r.records.length);
+          sfx.miss();
+          show({ text: "TIME'S UP", sub: 'NO LEAP THIS ROUND', tone: 'danger' });
           break;
       }
     };
@@ -101,7 +94,6 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
 
   // scene sync
   const rec = lastRecord(run);
-  const inWater = !!rec && !rec.correct && !rec.revived && (run.phase === 'summary' || run.phase === 'over');
   const pads = [0, ...run.records.filter((r) => r.correct).map((r) => r.toM)];
   const urgency = run.phase === 'playing' && timeLeft <= URGENT_SECONDS * 1000 && timeLeft < ROUND_MS ? 1 - timeLeft / (URGENT_SECONDS * 1000) : 0;
   const leapingRec = run.phase === 'leaping' && rec && landedCount < run.records.length ? rec : undefined;
@@ -110,11 +102,10 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
   useEffect(() => {
     engineRef.current?.setScene({
       pads,
-      frogM: inWater && rec ? rec.toM : run.distance,
-      inWater,
+      frogM: run.distance,
       target:
         run.phase === 'playing'
-          ? { m: run.distance + potential, perfect: run.cluesRevealed === 1, label: `+${potential}M` }
+          ? { m: run.distance + potential, perfect: run.cluesRevealed === 1 && run.wrongGuesses.length === 0, label: `+${potential}M` }
           : null,
       urgency,
       momentum: mult,
@@ -140,7 +131,7 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
             <HudChip label="ROUND" value={roundLabel} />
             <HudChip label="DISTANCE" value={`${shownDistance}M`} tone="text-gold" />
           </div>
-          <div className="flex gap-1.5 sm:gap-2">
+          <div className="flex">
             <HudChip
               key={multBump}
               label="MOMENTUM"
@@ -149,10 +140,6 @@ export function PondStage({ run, potential, timeLeft, skin, reduced, pbM, engine
               className={multBump ? 'bump' : ''}
               glow={mult >= 2}
             />
-            <div className="px-corners flex items-center gap-1.5 bg-night/85 px-2 py-1.5 shadow-[inset_0_0_0_2px_#1E2C38]" title={run.revivesLeft ? '1 revive left' : 'Revive used'}>
-              <BuoyIcon used={run.revivesLeft === 0} size={2} />
-              <span className="font-pixel hidden text-[10px] leading-none text-muted sm:inline">{run.revivesLeft ? 'x1' : 'x0'}</span>
-            </div>
           </div>
         </div>
       )}
